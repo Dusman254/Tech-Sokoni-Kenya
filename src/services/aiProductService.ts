@@ -10,6 +10,8 @@ import {
 
 export type AiGeneratedProductPayload = Partial<ParsedProductResult> & {
   condition?: ProductCondition;
+  specs?: Record<string, string>;
+  groundingSources?: Array<{ title?: string; url?: string }>;
 };
 
 export interface GenerateProductServiceOptions {
@@ -37,27 +39,16 @@ export interface GeneratedProductFields {
   price: number;
   shortSpec: string;
   shortDescription: string;
-  specs: {
-    processor: string;
-    ram: string;
-    storage: string;
-    screenSize: string;
-    graphics: string;
-    color: string;
-    os: string;
-    battery: string;
-    ports: string;
-    weight: string;
-    warranty: string;
-  };
+  description: string;
+  specs: Record<string, string>;
   variations: ProductVariationGroup[];
+  groundingSources?: Array<{ title?: string; url?: string }>;
 }
 
 /**
- * Dedicated Admin Dashboard AI Service using the Gemini API (/api/ai/generate-product)
- * combined with deterministic exact-token verification so that every feature written
- * in the product title is strictly matched in Product Name, SKU, Short Summary,
- * Key Configuration, and Technical Specifications.
+ * Dedicated Admin Dashboard AI Service using the web-grounded Gemini API (/api/ai/generate-product)
+ * combined with category-aware exact-token verification so every category (Laptops, Monitors,
+ * Phones, Accessories, Printers, Networking, Storage) gets accurate, real-world specifications.
  */
 export const AiProductService = {
   async generateFromTitle(
@@ -76,6 +67,7 @@ export const AiProductService = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: query,
+          categoryHint: options.categoryHint,
           includeVariations: Boolean(options.includeVariations),
         }),
       });
@@ -97,19 +89,24 @@ export const AiProductService = {
       'accessories',
       'networking',
       'storage',
+      'gaming',
     ];
 
-    const resolvedCategory: CategoryId = validCategories.includes(
+    const resolvedCategoryHint: CategoryId = validCategories.includes(
       rawAiData.category as CategoryId
     )
       ? (rawAiData.category as CategoryId)
       : options.categoryHint || 'laptops';
 
-    // Strictly enforce every feature/token present in the user's input title
-    const enforced = parseAndEnforceExactUserSpecs(query, {
-      ...rawAiData,
-      category: resolvedCategory,
-    });
+    // Strictly enforce every feature/token present in the user's input title while preserving AI category specs
+    const enforced = parseAndEnforceExactUserSpecs(
+      query,
+      {
+        ...rawAiData,
+        category: resolvedCategoryHint,
+      },
+      options.categoryHint
+    );
 
     const validConditions: ProductCondition[] = ['New', 'Refurbished', 'Used'];
     const resolvedCondition: ProductCondition = validConditions.includes(
@@ -128,24 +125,13 @@ export const AiProductService = {
       category: enforced.category,
       condition: resolvedCondition,
       sku: enforced.sku,
-      price: enforced.price > 0 ? enforced.price : 65000,
+      price: enforced.price > 0 ? enforced.price : 35000,
       shortSpec: enforced.shortSpec,
       shortDescription: enforced.shortDescription,
-      specs: {
-        processor: enforced.processor,
-        ram: enforced.ram,
-        storage: enforced.storage,
-        screenSize: enforced.screenSize,
-        graphics: enforced.graphics,
-        color: enforced.color,
-        os: enforced.os,
-        battery: enforced.battery,
-        ports: enforced.ports,
-        weight: enforced.weight,
-        warranty: enforced.warranty,
-      },
-      // Only return variations when explicitly turned ON by the admin
+      description: enforced.description,
+      specs: enforced.specs || {},
       variations: options.includeVariations ? enforced.variations : [],
+      groundingSources: rawAiData.groundingSources,
     };
   },
 };

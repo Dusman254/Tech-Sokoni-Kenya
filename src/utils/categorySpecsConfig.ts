@@ -1,0 +1,185 @@
+import { CategoryId } from '../types/store';
+
+export interface CategorySpecField {
+  key: string;
+  label: string;
+  placeholder: string;
+}
+
+export const CATEGORY_SPEC_FIELDS: Record<CategoryId, CategorySpecField[]> = {
+  laptops: [
+    { key: 'processor', label: 'Processor / CPU', placeholder: 'e.g. Intel Core i5-10210U (10th Gen)' },
+    { key: 'ram', label: 'Memory (RAM)', placeholder: 'e.g. 8GB DDR4 / 16GB Unified' },
+    { key: 'storage', label: 'Storage', placeholder: 'e.g. 256GB NVMe SSD' },
+    { key: 'screenSize', label: 'Display / Screen Size', placeholder: 'e.g. 13.3" FHD IPS Anti-Glare' },
+    { key: 'graphics', label: 'Graphics / GPU', placeholder: 'e.g. Intel UHD Graphics' },
+    { key: 'os', label: 'Operating System', placeholder: 'e.g. Windows 11 Pro / macOS' },
+    { key: 'ports', label: 'Ports & Connectivity', placeholder: 'e.g. 2x Thunderbolt 3, 2x USB-A, HDMI, Wi-Fi 6' },
+    { key: 'battery', label: 'Battery', placeholder: 'e.g. 53Wh Li-Ion (Up to 10 hrs)' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g. 1.25 kg' },
+    { key: 'color', label: 'Color / Finish', placeholder: 'e.g. Natural Silver' },
+    { key: 'warranty', label: 'Warranty', placeholder: 'e.g. 6 Months Official Tech Sokoni Warranty' },
+  ],
+  desktops: [
+    { key: 'processor', label: 'Processor / CPU', placeholder: 'e.g. Intel Core i7-13700 / Apple M2 Max' },
+    { key: 'ram', label: 'Memory (RAM)', placeholder: 'e.g. 32GB DDR5' },
+    { key: 'storage', label: 'Storage', placeholder: 'e.g. 1TB NVMe SSD' },
+    { key: 'graphics', label: 'Graphics / GPU', placeholder: 'e.g. NVIDIA RTX 4060 / Integrated' },
+    { key: 'os', label: 'Operating System', placeholder: 'e.g. Windows 11 Pro' },
+    { key: 'ports', label: 'Ports & I/O', placeholder: 'e.g. USB-C, USB 3.2, HDMI, DisplayPort, RJ-45' },
+    { key: 'dimensions', label: 'Form Factor / Size', placeholder: 'e.g. Small Form Factor (SFF) / Tower' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g. 5.2 kg' },
+    { key: 'color', label: 'Color / Chassis', placeholder: 'e.g. Matte Black' },
+    { key: 'warranty', label: 'Warranty', placeholder: 'e.g. 6 Months Official Tech Sokoni Warranty' },
+  ],
+  phones: [
+    { key: 'processor', label: 'Chipset / Processor', placeholder: 'e.g. Apple A18 Pro / Snapdragon 8 Gen 3' },
+    { key: 'ram', label: 'RAM / Memory', placeholder: 'e.g. 8GB / 12GB' },
+    { key: 'storage', label: 'Internal Storage', placeholder: 'e.g. 256GB' },
+    { key: 'screenSize', label: 'Display & Refresh Rate', placeholder: 'e.g. 6.7" Super Retina XDR OLED 120Hz' },
+    { key: 'camera', label: 'Camera System', placeholder: 'e.g. 48MP Main + 12MP Ultra-Wide + 12MP Telephoto' },
+    { key: 'battery', label: 'Battery & Charging', placeholder: 'e.g. 4685 mAh · USB-C Fast Charging + MagSafe' },
+    { key: 'connectivity', label: 'Network & SIM', placeholder: 'e.g. 5G, Dual SIM / eSIM, Wi-Fi 6E, NFC' },
+    { key: 'os', label: 'Operating System', placeholder: 'e.g. iOS 18 / Android 15' },
+    { key: 'color', label: 'Color / Finish', placeholder: 'e.g. Desert Titanium' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g. 221 g' },
+    { key: 'warranty', label: 'Warranty', placeholder: 'e.g. 6 Months Official Tech Sokoni Warranty' },
+  ],
+  tablets: [
+    { key: 'processor', label: 'Chipset / Processor', placeholder: 'e.g. Apple M2 / Snapdragon' },
+    { key: 'ram', label: 'Memory (RAM)', placeholder: 'e.g. 8GB' },
+    { key: 'storage', label: 'Storage', placeholder: 'e.g. 256GB' },
+    { key: 'screenSize', label: 'Display', placeholder: 'e.g. 11" Liquid Retina 120Hz' },
+    { key: 'camera', label: 'Cameras', placeholder: 'e.g. 12MP Wide Rear · 12MP Front' },
+    { key: 'battery', label: 'Battery Life', placeholder: 'e.g. Up to 10 Hours Web / Video' },
+    { key: 'connectivity', label: 'Connectivity & Stylus', placeholder: 'e.g. Wi-Fi 6E, USB-C, Apple Pencil Support' },
+    { key: 'os', label: 'Operating System', placeholder: 'e.g. iPadOS 18 / Android' },
+    { key: 'color', label: 'Color / Finish', placeholder: 'e.g. Space Gray' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g. 462 g' },
+    { key: 'warranty', label: 'Warranty', placeholder: 'e.g. 6 Months Official Tech Sokoni Warranty' },
+  ],
+  monitors: [
+    { key: 'screenSize', label: 'Screen Size', placeholder: 'e.g. 27-inch' },
+    { key: 'resolution', label: 'Native Resolution', placeholder: 'e.g. 3840 x 2160 (4K UHD) / 2560 x 1440 QHD' },
+    { key: 'panelType', label: 'Panel Type', placeholder: 'e.g. IPS Black / Nano IPS / OLED' },
+    { key: 'refreshRate', label: 'Refresh Rate', placeholder: 'e.g. 60Hz / 144Hz / 165Hz' },
+    { key: 'responseTime', label: 'Response Time', placeholder: 'e.g. 5ms GtG / 1ms MPRT' },
+    { key: 'colorGamut', label: 'Color Gamut & Brightness', placeholder: 'e.g. 98% DCI-P3, 100% sRGB, 400 nits' },
+    { key: 'ports', label: 'Video & USB Ports', placeholder: 'e.g. HDMI 2.1, DisplayPort 1.4, USB-C 90W PD, RJ45' },
+    { key: 'vesaMount', label: 'Ergonomics & VESA Mount', placeholder: 'e.g. Height/Tilt/Pivot/Swivel · VESA 100x100mm' },
+    { key: 'color', label: 'Bezel / Stand Color', placeholder: 'e.g. Platinum Silver / Black' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g. 6.6 kg' },
+    { key: 'warranty', label: 'Warranty', placeholder: 'e.g. 6 Months Official Tech Sokoni Warranty' },
+  ],
+  accessories: [
+    { key: 'accessoryType', label: 'Accessory Category', placeholder: 'e.g. Wireless Mouse / USB-C Hub / ANC Headphones / Charger' },
+    { key: 'connectivity', label: 'Connectivity / Interface', placeholder: 'e.g. Bluetooth 5.3 + USB-C / 2.4GHz Wireless / Wired USB-C' },
+    { key: 'compatibility', label: 'Device Compatibility', placeholder: 'e.g. MacBook, Windows Laptops, iPad, iPhone, Android' },
+    { key: 'powerOutput', label: 'Key Spec (Output / DPI / Drivers)', placeholder: 'e.g. 100W GaN PD / 8000 DPI / 40mm ANC Drivers' },
+    { key: 'ports', label: 'Ports / Connectors', placeholder: 'e.g. 4K HDMI, 2x USB-A 3.0, 100W PD Pass-Through, SD Slot' },
+    { key: 'battery', label: 'Battery / Power Source', placeholder: 'e.g. Up to 70 Days (USB-C Rechargeable) / AC Wall Powered' },
+    { key: 'dimensions', label: 'Build & Package Contents', placeholder: 'e.g. Anodized Aluminum · Unit + Braided USB-C Cable' },
+    { key: 'color', label: 'Color / Finish', placeholder: 'e.g. Graphite / Space Gray' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g. 141 g' },
+    { key: 'warranty', label: 'Warranty', placeholder: 'e.g. 6 Months Official Tech Sokoni Warranty' },
+  ],
+  printers: [
+    { key: 'printTechnology', label: 'Print Technology', placeholder: 'e.g. Monochrome LaserJet / EcoTank Inkjet' },
+    { key: 'functions', label: 'Supported Functions', placeholder: 'e.g. Print, Scan, Copy, Auto-Duplex' },
+    { key: 'printSpeed', label: 'Print Speed (PPM)', placeholder: 'e.g. Up to 38 ppm Black / 22 ppm Color' },
+    { key: 'resolution', label: 'Print Resolution', placeholder: 'e.g. Up to 1200 x 1200 dpi' },
+    { key: 'paperHandling', label: 'Paper Handling & Tray', placeholder: 'e.g. A4, Letter, Legal · 250-Sheet Input Tray' },
+    { key: 'connectivity', label: 'Connectivity & Ports', placeholder: 'e.g. Dual-Band Wi-Fi, Gigabit Ethernet, Hi-Speed USB 2.0' },
+    { key: 'consumables', label: 'Toner / Ink Cartridge', placeholder: 'e.g. HP 59A / 150A Black LaserJet Toner' },
+    { key: 'color', label: 'Color / Finish', placeholder: 'e.g. White & Charcoal' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g. 8.2 kg' },
+    { key: 'warranty', label: 'Warranty', placeholder: 'e.g. 6 Months Official Tech Sokoni Warranty' },
+  ],
+  networking: [
+    { key: 'wifiStandard', label: 'Wi-Fi / Network Standard', placeholder: 'e.g. Wi-Fi 6 (802.11ax) / Wi-Fi 7' },
+    { key: 'throughput', label: 'Aggregate Speed', placeholder: 'e.g. AX3000 (2402 Mbps 5GHz + 574 Mbps 2.4GHz)' },
+    { key: 'bands', label: 'Radio Bands & Channels', placeholder: 'e.g. Dual-Band / Tri-Band MU-MIMO OFDMA' },
+    { key: 'ports', label: 'Ethernet / SFP & PoE', placeholder: 'e.g. 1x 2.5G WAN, 4x Gigabit LAN, PoE+' },
+    { key: 'coverage', label: 'Coverage & Antennas', placeholder: 'e.g. Up to 2,500 sq ft · High-Gain External Antennas' },
+    { key: 'security', label: 'Security & Management', placeholder: 'e.g. WPA3, VPN Server, Cloud App Management' },
+    { key: 'color', label: 'Color', placeholder: 'e.g. Matte White' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g. 680 g' },
+    { key: 'warranty', label: 'Warranty', placeholder: 'e.g. 6 Months Official Tech Sokoni Warranty' },
+  ],
+  storage: [
+    { key: 'storage', label: 'Capacity', placeholder: 'e.g. 1TB / 2TB / 4TB' },
+    { key: 'driveType', label: 'Drive Technology', placeholder: 'e.g. External NVMe SSD / SATA HDD / M.2 PCIe Gen4' },
+    { key: 'interfaceType', label: 'Interface & Connector', placeholder: 'e.g. USB 3.2 Gen 2 (10Gbps) Type-C & Type-A' },
+    { key: 'readWriteSpeed', label: 'Read / Write Speed', placeholder: 'e.g. Up to 1,050 MB/s Read · 1,000 MB/s Write' },
+    { key: 'formFactor', label: 'Durability / Form Factor', placeholder: 'e.g. IP65 Water/Dust Resistant · Pocket-Sized' },
+    { key: 'compatibility', label: 'Compatibility', placeholder: 'e.g. Windows, macOS, PlayStation, iPhone 15/16 Pro' },
+    { key: 'color', label: 'Color', placeholder: 'e.g. Titan Gray' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g. 58 g' },
+    { key: 'warranty', label: 'Warranty', placeholder: 'e.g. 6 Months Official Tech Sokoni Warranty' },
+  ],
+  gaming: [
+    { key: 'processor', label: 'CPU / GPU Architecture', placeholder: 'e.g. Custom AMD Zen 2 + RDNA 2 / Intel Core i7 + RTX 4060' },
+    { key: 'ram', label: 'System Memory', placeholder: 'e.g. 16GB GDDR6 / 16GB DDR5' },
+    { key: 'storage', label: 'Internal Storage', placeholder: 'e.g. 1TB Custom NVMe SSD' },
+    { key: 'resolution', label: 'Video Output & Frame Rate', placeholder: 'e.g. Up to 4K 120Hz HDR / QHD 165Hz' },
+    { key: 'ports', label: 'Ports & Expansion', placeholder: 'e.g. HDMI 2.1, USB-C, USB-A, NVMe Expansion Slot' },
+    { key: 'connectivity', label: 'Networking & Controllers', placeholder: 'e.g. Wi-Fi 6, Gigabit LAN, DualSense Wireless' },
+    { key: 'os', label: 'Edition / Platform', placeholder: 'e.g. PlayStation 5 Slim / Windows 11' },
+    { key: 'color', label: 'Color', placeholder: 'e.g. White / Obsidian Black' },
+    { key: 'weight', label: 'Weight', placeholder: 'e.g. 3.2 kg' },
+    { key: 'warranty', label: 'Warranty', placeholder: 'e.g. 6 Months Official Tech Sokoni Warranty' },
+  ],
+};
+
+const SPEC_LABEL_OVERRIDES: Record<string, string> = {
+  processor: 'Processor / Chipset',
+  ram: 'Memory (RAM)',
+  storage: 'Storage Capacity',
+  screenSize: 'Display / Screen Size',
+  graphics: 'Graphics / GPU',
+  os: 'Operating System',
+  ports: 'Ports & I/O',
+  battery: 'Battery & Power',
+  weight: 'Weight',
+  color: 'Color / Finish',
+  warranty: 'Warranty Coverage',
+  resolution: 'Resolution',
+  panelType: 'Panel Technology',
+  refreshRate: 'Refresh Rate',
+  responseTime: 'Response Time',
+  colorGamut: 'Color Gamut & Brightness',
+  vesaMount: 'Ergonomics & VESA',
+  accessoryType: 'Accessory Type',
+  connectivity: 'Connectivity / Interface',
+  compatibility: 'Device Compatibility',
+  powerOutput: 'Key Output / Performance',
+  dimensions: 'Dimensions / Build',
+  camera: 'Camera System',
+  printTechnology: 'Print Technology',
+  functions: 'Functions',
+  printSpeed: 'Print Speed',
+  paperHandling: 'Paper Handling',
+  consumables: 'Toner / Ink Model',
+  wifiStandard: 'Wi-Fi / Network Standard',
+  throughput: 'Throughput Speed',
+  bands: 'Frequency Bands',
+  coverage: 'Coverage & Antennas',
+  security: 'Security & Management',
+  driveType: 'Drive Technology',
+  interfaceType: 'Interface',
+  readWriteSpeed: 'Read / Write Speed',
+  formFactor: 'Form Factor & Protection',
+};
+
+export function formatSpecLabel(key: string): string {
+  if (SPEC_LABEL_OVERRIDES[key]) return SPEC_LABEL_OVERRIDES[key];
+  return key
+    .replace(/([A-Z])/g, ' $1')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim();
+}
+
+export function getSpecFieldsForCategory(category: CategoryId): CategorySpecField[] {
+  return CATEGORY_SPEC_FIELDS[category] || CATEGORY_SPEC_FIELDS.laptops;
+}

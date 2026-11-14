@@ -25,6 +25,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from './ProductCard';
 import { StudioImage } from './StudioImage';
+import { formatSpecLabel } from '../utils/categorySpecsConfig';
 
 interface ProductDetailViewProps {
   productId: string;
@@ -740,7 +741,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     className="py-4 grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2 text-sm"
                   >
                     <span className="font-mono-num text-xs uppercase tracking-wider text-[#6E6D68]">
-                      {key.replace(/([A-Z])/g, ' $1')}
+                      {formatSpecLabel(key)}
                     </span>
                     <span className="sm:col-span-2 text-[#141413] font-medium break-words">
                       {val}

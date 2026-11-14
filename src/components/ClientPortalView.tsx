@@ -1352,7 +1352,7 @@ export const ClientPortalView: React.FC = () => {
                     2-Step Protected
                   </span>
                 )}
-                {(currentClient.email.toLowerCase() === 'sirdusman@gmail.com' || isAdminAuthenticated) && (
+                {isAdminAuthenticated && (
                   <span className="inline-block px-2 py-0.5 text-[9px] font-mono-num uppercase tracking-wider bg-[#D94E34]/15 text-[#D94E34] border border-[#D94E34]/30 font-bold">
                     Store Administrator
                   </span>
@@ -1369,7 +1369,7 @@ export const ClientPortalView: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {(currentClient.email.toLowerCase() === 'sirdusman@gmail.com' || isAdminAuthenticated) && (
+            {isAdminAuthenticated && (
               <button
                 onClick={() => navigate({ page: 'admin' })}
                 className="px-4 py-2 bg-[#D94E34] text-white text-xs font-mono-num uppercase tracking-wider hover:bg-[#B73D26] flex items-center gap-1.5 cursor-pointer shadow-sm"

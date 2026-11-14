@@ -274,13 +274,26 @@ export function getDatabase(): TechSokoniDatabase {
  */
 export function getPublicStorefrontData() {
   const db = getDatabase();
+  const {
+    smtpHost: _smtpHost,
+    smtpPort: _smtpPort,
+    smtpUser: _smtpUser,
+    smtpPass: _smtpPass,
+    smtpSecure: _smtpSecure,
+    adminNotificationEmail: _adminNotificationEmail,
+    notifyOnNewOrder: _notifyOnNewOrder,
+    notifyOnNewBooking: _notifyOnNewBooking,
+    notifyOnWarrantyReg: _notifyOnWarrantyReg,
+    ...publicSettings
+  } = db.settings || ({} as SiteSettings);
+
   return {
     version: db.version,
     lastUpdated: db.lastUpdated,
     products: db.products.filter((p) => !p.deletedAt),
     categories: db.categories,
     offers: db.offers,
-    settings: db.settings,
+    settings: publicSettings,
     viewingLocations: db.viewingLocations.filter((l) => l.active),
     bookingConfig: db.bookingConfig,
   };

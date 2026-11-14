@@ -89,7 +89,7 @@ export function saveAndApplyFirebaseConfig(newConfig: {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-key': '1940',
+        'x-admin-key': sessionStorage.getItem('tech_sokoni_admin_key') || '',
       },
       body: JSON.stringify(newConfig),
     }).catch(() => {});

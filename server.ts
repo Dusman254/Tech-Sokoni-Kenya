@@ -8,7 +8,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
 import {
   initServerDatabase,
   getPublicStorefrontData,
@@ -212,14 +212,30 @@ app.use('/uploads', express.static(uploadsDir));
 // Initialize persistent server database (loads from disk or seeds initial catalog)
 initServerDatabase();
 
+  const ADMIN_SECRET_KEY = (process.env.ADMIN_ACCESS_KEY || '1940').trim();
+
   // Admin Authentication Middleware (Protecting admin-only data and mutations)
   function requireAdmin(req: Request, res: Response, next: NextFunction) {
-    const adminKey = req.headers['x-admin-key'];
-    if (adminKey === '1940') {
+    const adminKey = String(req.headers['x-admin-key'] || '').trim();
+    if (adminKey && adminKey === ADMIN_SECRET_KEY) {
       return next();
     }
     return res.status(401).json({ error: 'Unauthorized: Admin authentication required.' });
   }
+
+  // Admin Authorization Key Verification (rate-limited, never exposes secret key to unauthenticated clients)
+  const adminVerifyRateLimiter = createRateLimiter({
+    maxRequests: 20,
+    windowMs: 10 * 60 * 1000,
+  });
+
+  app.post('/api/admin/verify-key', adminVerifyRateLimiter, (req: Request, res: Response) => {
+    const provided = String(req.body?.key || '').trim();
+    if (!provided || provided !== ADMIN_SECRET_KEY) {
+      return res.status(401).json({ ok: false, error: 'Access denied. Invalid authorization key.' });
+    }
+    return res.json({ ok: true });
+  });
 
   // Dedicated Product Image Upload (Saves image to disk permanently, returns public URL)
   app.post('/api/upload-image', (req: Request, res: Response) => {
@@ -555,7 +571,7 @@ Sitemap: ${origin}/sitemap.xml
 
   // 1. Data synchronization endpoint across all devices and browsers
   app.get('/api/db/sync', async (req, res) => {
-    const isAdmin = req.headers['x-admin-key'] === '1940';
+    const isAdmin = String(req.headers['x-admin-key'] || '').trim() === ADMIN_SECRET_KEY;
     const liveProducts = await getActiveLiveProducts();
     if (isAdmin) {
       const full = getFullAdminData();
@@ -1468,6 +1484,7 @@ Sitemap: ${origin}/sitemap.xml
     try {
       // 1. Server-side input validation
       const rawQuery = req.body?.query || req.body?.prompt;
+      const categoryHint = typeof req.body?.categoryHint === 'string' ? req.body.categoryHint.trim() : '';
       if (typeof rawQuery !== 'string' || !rawQuery.trim()) {
         res.status(400).json({ error: 'Valid product title or specifications query is required.' });
         return;
@@ -1509,157 +1526,133 @@ Sitemap: ${origin}/sitemap.xml
         },
       });
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents: `Generate complete electronics product details for the Tech Sokoni store from this exact user input:
-"${query}"
+      const systemInstruction = `You are the Hardware Catalog Engine for Tech Sokoni Kenya (Nairobi electronics showroom).
+Use Google Search to verify the real manufacturer datasheet for the requested product, and output ONLY a single valid JSON object (no markdown commentary outside the JSON).
 
-STRICT FIDELITY RULES:
-1. You MUST preserve EVERY exact detail written by the user (exact product name/model, exact RAM, exact Storage, exact Processor, exact Screen Size, exact Color, exact GPU, exact OS, exact price if mentioned).
-2. NEVER replace or contradict any specification written by the user.
-3. Only infer or complete fields that the user did NOT explicitly specify, using authentic real-world specifications for that exact hardware.`,
-        config: {
-          systemInstruction:
-            'You are the Hardware Catalog Engine for TECH SOKONI. Always honor and copy the user’s exact written features and specifications verbatim into the corresponding fields before filling in any remaining blanks.',
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              name: {
-                type: Type.STRING,
-                description: 'Exact product title incorporating the user input model and key identity',
-              },
-              sku: {
-                type: Type.STRING,
-                description: 'Unique SKU starting with TS- followed by category and model code',
-              },
-              brand: {
-                type: Type.STRING,
-                description: 'Exact manufacturer brand name',
-              },
-              category: {
-                type: Type.STRING,
-                description:
-                  'One of: laptops, phones, desktops, monitors, printers, tablets, accessories, networking, storage, gaming',
-              },
-              price: {
-                type: Type.NUMBER,
-                description: 'Price in Kenyan Shillings (KSh) realistic for the item',
-              },
-              shortSpec: {
-                type: Type.STRING,
-                description:
-                  'Key configuration line separated by middle dots (·) using the exact user-specified processor, RAM, storage, screen size, and color',
-              },
-              shortDescription: {
-                type: Type.STRING,
-                description:
-                  '1-2 sentence summary accurately reflecting the exact specifications provided by the user',
-              },
-              description: {
-                type: Type.STRING,
-                description:
-                  'Detailed 2-3 sentence technical overview faithful to the user input',
-              },
-              processor: {
-                type: Type.STRING,
-                description: 'Exact processor / chip specified by user or authentic model CPU',
-              },
-              ram: {
-                type: Type.STRING,
-                description: 'Exact RAM specified by user (e.g. 16GB DDR4 / 32GB Unified)',
-              },
-              storage: {
-                type: Type.STRING,
-                description: 'Exact storage specified by user (e.g. 512GB NVMe SSD)',
-              },
-              screenSize: {
-                type: Type.STRING,
-                description: 'Exact screen size specified by user (e.g. 14.0" FHD / 16.0")',
-              },
-              color: {
-                type: Type.STRING,
-                description: 'Exact color/finish specified by user',
-              },
-              os: {
-                type: Type.STRING,
-                description: 'Exact operating system specified by user or authentic OS',
-              },
-              graphics: {
-                type: Type.STRING,
-                description: 'Exact GPU / graphics specification',
-              },
-              ports: {
-                type: Type.STRING,
-                description: 'Connectivity and I/O ports',
-              },
-              battery: {
-                type: Type.STRING,
-                description: 'Battery specification',
-              },
-              weight: {
-                type: Type.STRING,
-                description: 'Weight in kg or g',
-              },
-              warranty: {
-                type: Type.STRING,
-                description: 'Warranty coverage statement',
-              },
-              variations: {
-                type: Type.ARRAY,
-                description:
-                  'Product variation groups such as Storage, RAM, Color, Screen Size',
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    name: {
-                      type: Type.STRING,
-                      description: 'Variation group name',
-                    },
-                    options: {
-                      type: Type.ARRAY,
-                      items: {
-                        type: Type.OBJECT,
-                        properties: {
-                          label: { type: Type.STRING },
-                          priceDelta: { type: Type.NUMBER },
-                        },
-                        required: ['label', 'priceDelta'],
-                      },
-                    },
-                  },
-                  required: ['name', 'options'],
-                },
-              },
-            },
-            required: [
-              'name',
-              'sku',
-              'brand',
-              'category',
-              'price',
-              'shortSpec',
-              'shortDescription',
-              'description',
-              'processor',
-              'ram',
-              'storage',
-              'screenSize',
-              'color',
-              'os',
-              'warranty',
-            ],
+CRITICAL RULES:
+1. EXACT USER FIDELITY: Preserve every exact detail in the user's input verbatim (e.g., if user writes "HP Elitebook 830 G7 i5/8/256 10th Gen", the processor MUST be the exact 10th Gen Intel Core i5 model e.g. "Intel Core i5-10210U / i5-10310U (10th Gen)", RAM MUST be "8GB DDR4", Storage MUST be "256GB NVMe SSD", screenSize MUST be the real HP EliteBook 830 G7 13.3" FHD IPS display, weight ~1.25 kg — NEVER change i5 to i7, NEVER change 8GB to 16GB, NEVER change 13.3" to 15.6").
+2. CATEGORY-SPECIFIC SPECIFICATIONS ONLY:
+   Classify category strictly as one of: laptops, phones, desktops, monitors, printers, tablets, accessories, networking, storage, gaming.
+   In the "specs" object, populate ONLY keys appropriate for THAT exact category (NEVER put laptop CPU/RAM/OS into monitors, accessories, printers, networking, or storage!):
+   - laptops: processor, ram, storage, screenSize, graphics, os, ports, battery, weight, color, warranty
+   - desktops: processor, ram, storage, graphics, os, ports, dimensions, weight, color, warranty
+   - phones / tablets: processor (SoC/chipset), ram, storage, screenSize, camera, battery, connectivity, os, weight, color, warranty
+   - monitors: screenSize, resolution, panelType, refreshRate, responseTime, colorGamut, ports, vesaMount, weight, color, warranty
+   - accessories (mice, keyboards, hubs, docks, chargers, headphones, cables, bags, webcams, speakers): accessoryType, connectivity, compatibility, powerOutput, ports, battery, dimensions, weight, color, warranty
+   - printers: printTechnology, functions, printSpeed, resolution, paperHandling, connectivity, consumables, weight, color, warranty
+   - networking (routers, switches, Wi-Fi APs, mesh): wifiStandard, throughput, bands, ports, coverage, security, weight, color, warranty
+   - storage (external SSD, HDD, flash drive, NAS): storage, driveType, interfaceType, readWriteSpeed, formFactor, compatibility, weight, color, warranty
+   - gaming: processor, ram, storage, resolution, ports, connectivity, os, weight, color, warranty
+3. KENYAN MARKET PRICING: Set "price" as an integer in KES realistic for Nairobi retail (or exact user price if provided).
+4. JSON STRUCTURE:
+{
+  "name": "...",
+  "sku": "TS-...",
+  "brand": "...",
+  "category": "...",
+  "condition": "New | Refurbished | Used",
+  "price": 36000,
+  "shortSpec": "4-5 key specs joined by middle dots (·)",
+  "shortDescription": "Concise 1-2 sentence highlights tailored to the actual category",
+  "description": "Authentic 2-3 sentence hardware overview",
+  "specs": { ...category-specific keys only... }
+}`;
+
+      const userPrompt = `Look up and generate verified product details for: "${query}"${
+        categoryHint ? ` (Category hint: ${categoryHint}, override if clearly a different hardware type)` : ''
+      }. Return ONLY valid JSON.`;
+
+      let rawText = '';
+      let groundingSources: Array<{ title?: string; url?: string }> = [];
+
+      try {
+        const groundedResponse = await ai.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents: userPrompt,
+          config: {
+            systemInstruction,
+            tools: [{ googleSearch: {} }],
           },
-        },
-      });
-
-      const text = response.text;
-      if (!text) {
-        throw new Error('Empty response from model');
+        });
+        rawText = (groundedResponse.text || '').trim();
+        const chunks = groundedResponse.candidates?.[0]?.groundingMetadata?.groundingChunks;
+        if (Array.isArray(chunks)) {
+          groundingSources = chunks
+            .map((c: any) => c?.web)
+            .filter((w: any) => w && w.uri)
+            .slice(0, 4)
+            .map((w: any) => ({ title: w.title, url: w.uri }));
+        }
+      } catch (searchErr: any) {
+        console.warn('[AI Search Grounding Notice]:', searchErr?.message || searchErr);
       }
 
-      const parsed = JSON.parse(text.trim());
-      res.json(parsed);
+      const extractJson = (txt: string): Record<string, any> | null => {
+        if (!txt) return null;
+        const cleaned = txt.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        try {
+          return JSON.parse(cleaned);
+        } catch {
+          const objMatch = cleaned.match(/\{[\s\S]*\}/);
+          if (objMatch) {
+            try {
+              return JSON.parse(objMatch[0]);
+            } catch {}
+          }
+          return null;
+        }
+      };
+
+      let parsed = extractJson(rawText);
+
+      // Fallback structured JSON pass on gemini-4-hydrogen if grounded output wasn't cleanly parseable
+      if (!parsed) {
+        const jsonResponse = await ai.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents: userPrompt,
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+          },
+        });
+        parsed = extractJson((jsonResponse.text || '').trim());
+      }
+
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error('Could not parse structured AI response');
+      }
+
+      // Normalize specs object if model put fields at top-level or inside specs
+      const specsObj: Record<string, string> =
+        parsed.specs && typeof parsed.specs === 'object' ? { ...parsed.specs } : {};
+      const knownSpecKeys = [
+        'processor', 'ram', 'storage', 'screenSize', 'graphics', 'os', 'ports', 'battery',
+        'weight', 'color', 'warranty', 'resolution', 'panelType', 'refreshRate', 'responseTime',
+        'colorGamut', 'vesaMount', 'accessoryType', 'connectivity', 'compatibility', 'powerOutput',
+        'dimensions', 'camera', 'printTechnology', 'functions', 'printSpeed', 'paperHandling',
+        'consumables', 'wifiStandard', 'throughput', 'bands', 'coverage', 'security', 'driveType',
+        'interfaceType', 'readWriteSpeed', 'formFactor',
+      ];
+      for (const k of knownSpecKeys) {
+        if (!specsObj[k] && typeof parsed[k] === 'string' && parsed[k].trim()) {
+          specsObj[k] = parsed[k].trim();
+        }
+      }
+
+      res.json({
+        name: parsed.name,
+        sku: parsed.sku,
+        brand: parsed.brand,
+        category: parsed.category,
+        condition: parsed.condition,
+        price: Number(parsed.price) || undefined,
+        shortSpec: parsed.shortSpec,
+        shortDescription: parsed.shortDescription,
+        description: parsed.description,
+        specs: specsObj,
+        variations: Array.isArray(parsed.variations) ? parsed.variations : undefined,
+        groundingSources,
+      });
     } catch (error: any) {
       // Never leak stack traces to the client
       console.error('Gemini product generation handled error:', error?.message);

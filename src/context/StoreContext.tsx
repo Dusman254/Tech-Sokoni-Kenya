@@ -168,8 +168,9 @@ interface StoreContextValue {
 
   // Admin Auth
   isAdminAuthenticated: boolean;
-  authenticateAdmin: (code: string) => boolean;
+  authenticateAdmin: (code: string) => Promise<boolean>;
   logoutAdmin: () => void;
+  getAdminHeaders: () => Record<string, string>;
 
   // Navigation & Overlays
   navigate: (nextRoute: ActiveRoute, skipSkeleton?: boolean) => void;
@@ -361,6 +362,46 @@ export const DEFAULT_CATEGORY_FILTERS: CategoryFilterState = {
   sortBy: 'featured',
 };
 
+const ADMIN_AUTH_STORAGE_KEY = 'tech_sokoni_admin_auth';
+const ADMIN_KEY_STORAGE_KEY = 'tech_sokoni_admin_key';
+
+export function getStoredAdminKey(): string {
+  try {
+    return sessionStorage.getItem(ADMIN_KEY_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function getAdminHeaders(): Record<string, string> {
+  const key = getStoredAdminKey();
+  return key ? { 'x-admin-key': key } : {};
+}
+
+function getInitialAdminAuth(): boolean {
+  try {
+    return sessionStorage.getItem(ADMIN_AUTH_STORAGE_KEY) === '1' && Boolean(getStoredAdminKey());
+  } catch {
+    return false;
+  }
+}
+
+function belongsToClient(
+  record: { customerEmail?: string; clientId?: string } | null | undefined,
+  client: ClientAccount | null
+): boolean {
+  if (!record || !client) return false;
+  if (record.clientId && client.id && record.clientId === client.id) return true;
+  if (
+    record.customerEmail &&
+    client.email &&
+    record.customerEmail.trim().toLowerCase() === client.email.trim().toLowerCase()
+  ) {
+    return true;
+  }
+  return false;
+}
+
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -541,9 +582,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const [offers, setOffers] = useState<Offer[]>(() =>
     loadFromStorage(STORAGE_KEYS.OFFERS, INITIAL_OFFERS)
   );
+  const [currentClient, setCurrentClient] = useState<ClientAccount | null>(() =>
+    loadFromStorage<ClientAccount | null>(STORAGE_KEYS.CURRENT_CLIENT, null)
+  );
+  const [isAdminAuthenticated, setIsAdminAuthenticated] =
+    useState<boolean>(() => getInitialAdminAuth());
+
   const [orders, setOrders] = useState<Order[]>(() => {
+    const initialClient = loadFromStorage<ClientAccount | null>(STORAGE_KEYS.CURRENT_CLIENT, null);
     const loaded = loadFromStorage(STORAGE_KEYS.ORDERS, INITIAL_ORDERS);
-    return Array.isArray(loaded)
+    const cleaned = Array.isArray(loaded)
       ? loaded.filter(
           (o) =>
             o.orderNumber !== 'TS-2026-1001' &&
@@ -554,9 +602,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
             o.id !== 'ord-1792490900805-7vcf'
         )
       : [];
+    return getInitialAdminAuth() ? cleaned : cleaned.filter((o) => belongsToClient(o, initialClient));
   });
   const [mpesaTransactions, setMpesaTransactions] = useState<MpesaTransaction[]>(
     () => {
+      if (!getInitialAdminAuth()) return [];
       const loaded = loadFromStorage<MpesaTransaction[]>(STORAGE_KEYS.MPESA_TX, []);
       return Array.isArray(loaded)
         ? loaded.filter(
@@ -589,26 +639,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     loadFromStorage(STORAGE_KEYS.COMPARE, [])
   );
 
-  const [clients, setClients] = useState<ClientAccount[]>(() =>
-    loadFromStorage(STORAGE_KEYS.CLIENTS, INITIAL_CLIENTS)
-  );
-  const [currentClient, setCurrentClient] = useState<ClientAccount | null>(() =>
-    loadFromStorage<ClientAccount | null>(STORAGE_KEYS.CURRENT_CLIENT, null)
-  );
+  const [clients, setClients] = useState<ClientAccount[]>(() => {
+    const initialClient = loadFromStorage<ClientAccount | null>(STORAGE_KEYS.CURRENT_CLIENT, null);
+    if (getInitialAdminAuth()) {
+      return loadFromStorage(STORAGE_KEYS.CLIENTS, INITIAL_CLIENTS);
+    }
+    return initialClient ? [initialClient] : [];
+  });
 
   // User-selected category filters (persisted in local storage so they remain applied when navigating back)
   const [categoryFilters, setCategoryFiltersState] = useState<
     Record<string, CategoryFilterState>
   >(() => loadFromStorage(STORAGE_KEYS.CATEGORY_FILTERS, {}));
 
-  const [isAdminAuthenticated, setIsAdminAuthenticated] =
-    useState<boolean>(() => {
-      try {
-        return sessionStorage.getItem('tech_sokoni_admin_auth') === '1';
-      } catch {
-        return false;
-      }
-    });
   const [isFirebaseConnected, setIsFirebaseConnected] =
     useState<boolean>(false);
 
@@ -631,11 +674,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const [viewingAppointments, setViewingAppointments] = useState<
     ViewingAppointment[]
   >(() => {
+    const initialClient = loadFromStorage<ClientAccount | null>(STORAGE_KEYS.CURRENT_CLIENT, null);
     const loaded = loadFromStorage(
       STORAGE_KEYS.VIEWING_APPOINTMENTS,
       INITIAL_VIEWING_APPOINTMENTS
     );
-    return Array.isArray(loaded)
+    const cleaned = Array.isArray(loaded)
       ? loaded.filter(
           (v) =>
             v.bookingReference !== 'TSV-2026-3338' &&
@@ -646,6 +690,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
             v.id !== 'viewing-tsv-2026-0002'
         )
       : [];
+    return getInitialAdminAuth() ? cleaned : cleaned.filter((v) => belongsToClient(v, initialClient));
   });
   const [viewingLocations, setViewingLocations] = useState<ViewingLocation[]>(
     () => loadFromStorage(STORAGE_KEYS.VIEWING_LOCATIONS, DEFAULT_VIEWING_LOCATIONS)
@@ -722,6 +767,45 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     clientsRef.current = clients;
   }, [clients]);
 
+  const isAdminAuthRef = useRef<boolean>(isAdminAuthenticated);
+  useEffect(() => {
+    isAdminAuthRef.current = isAdminAuthenticated;
+  }, [isAdminAuthenticated]);
+
+  const currentClientRef = useRef<ClientAccount | null>(currentClient);
+  useEffect(() => {
+    currentClientRef.current = currentClient;
+  }, [currentClient]);
+
+  // Verify stored admin session key against server on boot
+  useEffect(() => {
+    if (!isAdminAuthenticated) return;
+    const storedKey = getStoredAdminKey();
+    if (!storedKey) {
+      setIsAdminAuthenticated(false);
+      try {
+        sessionStorage.removeItem(ADMIN_AUTH_STORAGE_KEY);
+        sessionStorage.removeItem(ADMIN_KEY_STORAGE_KEY);
+      } catch {}
+      return;
+    }
+    fetch('/api/admin/verify-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: storedKey }),
+    })
+      .then((res) => {
+        if (!res.ok) {
+          setIsAdminAuthenticated(false);
+          try {
+            sessionStorage.removeItem(ADMIN_AUTH_STORAGE_KEY);
+            sessionStorage.removeItem(ADMIN_KEY_STORAGE_KEY);
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   // Active storefront products vs 30-day Recycle Bin products
   const products = useMemo(
     () => allProducts.filter((p) => !p.deletedAt),
@@ -737,11 +821,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   // Permanent Server Database Synchronization (Cross-Device & Cross-Browser)
   // ============================================================================
   const syncWithServerDatabase = async (overrideAdmin?: boolean) => {
-    const adminMode = overrideAdmin !== undefined ? overrideAdmin : isAdminAuthenticated;
+    const adminKey = getStoredAdminKey();
+    const adminMode = (overrideAdmin !== undefined ? overrideAdmin : isAdminAuthenticated) && Boolean(adminKey);
     try {
       const headers: Record<string, string> = {};
       if (adminMode) {
-        headers['x-admin-key'] = '1940';
+        headers['x-admin-key'] = adminKey;
       }
       const res = await fetch('/api/db/sync', { headers });
       if (!res.ok) return;
@@ -819,9 +904,37 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, [isAdminAuthenticated]);
 
-  // Connect to Firebase Firestore & Auth on boot (gated by permission probe to prevent permission-denied errors)
+  // Connect to Firebase Auth on boot
   useEffect(() => {
     errorTracker.init();
+    let isMounted = true;
+    const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
+      if (!isMounted) return;
+      if (fbUser) {
+        try {
+          const clientProfile = await fetchOrCreateClientForFirebaseUser(
+            fbUser,
+            clientsRef.current
+          );
+          if (!isMounted) return;
+          setCurrentClient(clientProfile);
+          setClients((prev) => {
+            const exists = prev.some((c) => c.id === clientProfile.id);
+            return exists
+              ? prev.map((c) => (c.id === clientProfile.id ? clientProfile : c))
+              : [clientProfile, ...prev];
+          });
+        } catch {}
+      }
+    });
+    return () => {
+      isMounted = false;
+      unsubAuth();
+    };
+  }, []);
+
+  // Connect to Firebase Firestore (strictly gating storewide admin collections behind isAdminAuthenticated)
+  useEffect(() => {
     let isMounted = true;
     let unsubProducts: (() => void) | undefined;
     let unsubOrders: (() => void) | undefined;
@@ -857,26 +970,27 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       unsubBookingConfig = undefined;
     };
 
-    const startFirestoreSyncIfPermitted = async (isAuthenticated: boolean) => {
+    const startFirestoreSyncIfPermitted = async () => {
       cleanupListeners();
       const probe = await probeFirestoreAccess();
       if (!isMounted) return;
 
       setIsFirebaseConnected(probe.connected);
 
-      // Only seed and attach real-time listeners if the remote Firestore rules permit read access
       if (!probe.canRead) {
         return;
       }
 
-      await seedFirestoreIfEmpty({
-        products: INITIAL_PRODUCTS,
-        orders: INITIAL_ORDERS,
-        offers: INITIAL_OFFERS,
-        categories: CATEGORIES,
-        settings: INITIAL_SETTINGS,
-        clients: INITIAL_CLIENTS,
-      }).catch(() => {});
+      if (isAdminAuthRef.current) {
+        await seedFirestoreIfEmpty({
+          products: INITIAL_PRODUCTS,
+          orders: INITIAL_ORDERS,
+          offers: INITIAL_OFFERS,
+          categories: CATEGORIES,
+          settings: INITIAL_SETTINGS,
+          clients: INITIAL_CLIENTS,
+        }).catch(() => {});
+      }
 
       if (!isMounted) return;
 
@@ -917,42 +1031,79 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
                   new Date(b.createdAt).getTime() -
                   new Date(a.createdAt).getTime()
               );
-            setOrders(remoteOrders);
-            try {
-              localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(remoteOrders));
-            } catch {}
+            if (isAdminAuthRef.current) {
+              setOrders(remoteOrders);
+              try {
+                localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(remoteOrders));
+              } catch {}
+            } else {
+              const client = currentClientRef.current;
+              setOrders((prev) => {
+                const sessionOwned = prev.filter((o) => !remoteOrders.some((r) => r.id === o.id));
+                const clientOrders = client
+                  ? remoteOrders.filter((o) => belongsToClient(o, client))
+                  : [];
+                return [...clientOrders, ...sessionOwned].filter(
+                  (o, idx, arr) => arr.findIndex((x) => x.id === o.id) === idx
+                );
+              });
+            }
           },
           (err) => {
             handleFirestoreError(err, OperationType.LIST, 'orders', false);
           }
         );
 
-        unsubMpesa = onSnapshot(
-          collection(db, 'mpesa_transactions'),
-          (snap) => {
-            const remoteTx = snap.docs
-              .map((d) => ({ ...d.data(), id: d.id } as MpesaTransaction))
-              .filter(
-                (tx) =>
-                  tx.id !== 'tx-1793374569543-7cwc' &&
-                  tx.orderNumber !== 'TS-2026-1003'
-              )
-              .sort(
-                (a, b) =>
-                  new Date(b.createdAt).getTime() -
-                  new Date(a.createdAt).getTime()
+        if (isAdminAuthRef.current) {
+          unsubMpesa = onSnapshot(
+            collection(db, 'mpesa_transactions'),
+            (snap) => {
+              if (!isAdminAuthRef.current) return;
+              const remoteTx = snap.docs
+                .map((d) => ({ ...d.data(), id: d.id } as MpesaTransaction))
+                .filter(
+                  (tx) =>
+                    tx.id !== 'tx-1793374569543-7cwc' &&
+                    tx.orderNumber !== 'TS-2026-1003'
+                )
+                .sort(
+                  (a, b) =>
+                    new Date(b.createdAt).getTime() -
+                    new Date(a.createdAt).getTime()
+                );
+              setMpesaTransactions(remoteTx);
+            },
+            (err) => {
+              handleFirestoreError(
+                err,
+                OperationType.LIST,
+                'mpesa_transactions',
+                false
               );
-            setMpesaTransactions(remoteTx);
-          },
-          (err) => {
-            handleFirestoreError(
-              err,
-              OperationType.LIST,
-              'mpesa_transactions',
-              false
-            );
-          }
-        );
+            }
+          );
+
+          unsubClients = onSnapshot(
+            collection(db, 'clients'),
+            (snap) => {
+              if (!isAdminAuthRef.current) return;
+              if (!snap.empty) {
+                const remoteClients = snap.docs.map(
+                  (d) => ({ ...d.data(), id: d.id } as ClientAccount)
+                );
+                setClients((prev) => {
+                  const byId = new Map<string, ClientAccount>();
+                  prev.forEach((c) => byId.set(c.id, c));
+                  remoteClients.forEach((c) => byId.set(c.id, c));
+                  return Array.from(byId.values());
+                });
+              }
+            },
+            (err) => {
+              handleFirestoreError(err, OperationType.LIST, 'clients', false);
+            }
+          );
+        }
 
         unsubOffers = onSnapshot(
           collection(db, 'offers'),
@@ -984,39 +1135,28 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
           }
         );
 
-        unsubClients = onSnapshot(
-          collection(db, 'clients'),
-          (snap) => {
-            if (!snap.empty) {
-              const remoteClients = snap.docs.map(
-                (d) => ({ ...d.data(), id: d.id } as ClientAccount)
-              );
-              setClients((prev) => {
-                const byId = new Map<string, ClientAccount>();
-                prev.forEach((c) => byId.set(c.id, c));
-                remoteClients.forEach((c) => byId.set(c.id, c));
-                return Array.from(byId.values());
-              });
-            }
-          },
-          (err) => {
-            handleFirestoreError(err, OperationType.LIST, 'clients', false);
-          }
-        );
-
         unsubSettings = onSnapshot(
           doc(db, 'settings', 'storefront'),
           (snap) => {
             if (snap.exists()) {
               const remoteSettings = snap.data() as SiteSettings;
-              setSiteSettings({
+              setSiteSettings((prev) => ({
+                ...prev,
                 ...remoteSettings,
+                smtpHost: isAdminAuthRef.current ? remoteSettings.smtpHost : undefined,
+                smtpPort: isAdminAuthRef.current ? remoteSettings.smtpPort : undefined,
+                smtpUser: isAdminAuthRef.current ? remoteSettings.smtpUser : undefined,
+                smtpPass: isAdminAuthRef.current ? remoteSettings.smtpPass : undefined,
+                smtpSecure: isAdminAuthRef.current ? remoteSettings.smtpSecure : undefined,
+                adminNotificationEmail: isAdminAuthRef.current
+                  ? remoteSettings.adminNotificationEmail
+                  : undefined,
                 currencySymbol:
                   !remoteSettings.currencySymbol ||
                   remoteSettings.currencySymbol.trim() === '$'
                     ? 'KSh '
                     : remoteSettings.currencySymbol,
-              });
+              }));
             }
           },
           (err) => {
@@ -1032,15 +1172,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         unsubViewings = onSnapshot(
           collection(db, 'viewing_appointments'),
           (snap) => {
-            if (!snap.empty) {
-              const remoteViewings = snap.docs
-                .map((d) => ({ ...d.data(), id: d.id } as ViewingAppointment))
-                .sort(
-                  (a, b) =>
-                    new Date(b.createdAt).getTime() -
-                    new Date(a.createdAt).getTime()
-                );
+            const remoteViewings = snap.docs
+              .map((d) => ({ ...d.data(), id: d.id } as ViewingAppointment))
+              .sort(
+                (a, b) =>
+                  new Date(b.createdAt).getTime() -
+                  new Date(a.createdAt).getTime()
+              );
+            if (isAdminAuthRef.current) {
               setViewingAppointments(remoteViewings);
+            } else {
+              const client = currentClientRef.current;
+              setViewingAppointments(
+                client ? remoteViewings.filter((v) => belongsToClient(v, client)) : []
+              );
             }
           },
           (err) => {
@@ -1092,34 +1237,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       } catch {}
     };
 
-    const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
-      if (!isMounted) return;
-      if (fbUser) {
-        try {
-          const clientProfile = await fetchOrCreateClientForFirebaseUser(
-            fbUser,
-            clientsRef.current
-          );
-          if (!isMounted) return;
-          setCurrentClient(clientProfile);
-          setClients((prev) => {
-            const exists = prev.some((c) => c.id === clientProfile.id);
-            return exists
-              ? prev.map((c) => (c.id === clientProfile.id ? clientProfile : c))
-              : [clientProfile, ...prev];
-          });
-        } catch {}
-      }
-      await startFirestoreSyncIfPermitted(Boolean(fbUser));
-    });
+    startFirestoreSyncIfPermitted();
 
-    // Automatically re-probe Firestore every 25 seconds in background so when rules are saved in Console,
-    // real-time synchronization springs to life without requiring a page reload.
     const periodicProbe = setInterval(async () => {
       if (!isMounted) return;
       const probe = await probeFirestoreAccess();
       if (probe.canRead && !unsubProducts) {
-        await startFirestoreSyncIfPermitted(Boolean(auth.currentUser));
+        await startFirestoreSyncIfPermitted();
       }
     }, 25000);
 
@@ -1127,9 +1251,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       isMounted = false;
       clearInterval(periodicProbe);
       cleanupListeners();
-      unsubAuth();
     };
-  }, []);
+  }, [isAdminAuthenticated, currentClient?.id]);
 
   // Save to localStorage & sync across tabs
   useEffect(() => {
@@ -1154,19 +1277,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [offers]);
 
   useEffect(() => {
+    if (!isAdminAuthenticated) return;
     try {
       localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
     } catch {}
-  }, [orders]);
+  }, [orders, isAdminAuthenticated]);
 
   useEffect(() => {
+    if (!isAdminAuthenticated) return;
     try {
       localStorage.setItem(
         STORAGE_KEYS.MPESA_TX,
         JSON.stringify(mpesaTransactions)
       );
     } catch {}
-  }, [mpesaTransactions]);
+  }, [mpesaTransactions, isAdminAuthenticated]);
 
   useEffect(() => {
     try {
@@ -1202,13 +1327,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [categoryFilters]);
 
   useEffect(() => {
+    if (!isAdminAuthenticated) return;
     try {
       localStorage.setItem(
         STORAGE_KEYS.VIEWING_APPOINTMENTS,
         JSON.stringify(viewingAppointments)
       );
     } catch {}
-  }, [viewingAppointments]);
+  }, [viewingAppointments, isAdminAuthenticated]);
 
   useEffect(() => {
     try {
@@ -1271,10 +1397,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [compareIds]);
 
   useEffect(() => {
+    if (!isAdminAuthenticated) return;
     try {
       localStorage.setItem(STORAGE_KEYS.CLIENTS, JSON.stringify(clients));
     } catch {}
-  }, [clients]);
+  }, [clients, isAdminAuthenticated]);
 
   useEffect(() => {
     try {
@@ -1871,25 +1998,46 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
-  // Admin Auth (Passcode verification)
-  const authenticateAdmin = (code: string): boolean => {
-    if (code.trim() === '1940') {
-      setIsAdminAuthenticated(true);
+  // Admin Auth (Server-verified secret authorization key — never embedded in client bundle)
+  const authenticateAdmin = async (code: string): Promise<boolean> => {
+    const cleanCode = code.trim();
+    if (!cleanCode) return false;
+    try {
+      const res = await fetch('/api/admin/verify-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: cleanCode }),
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data?.ok) return false;
       try {
-        sessionStorage.setItem('tech_sokoni_admin_auth', '1');
+        sessionStorage.setItem(ADMIN_AUTH_STORAGE_KEY, '1');
+        sessionStorage.setItem(ADMIN_KEY_STORAGE_KEY, cleanCode);
       } catch {}
+      setIsAdminAuthenticated(true);
       ensureFirebaseAuth().catch(() => {});
       syncWithServerDatabase(true);
       showToast('Admin Console unlocked');
       return true;
+    } catch {
+      return false;
     }
-    return false;
   };
 
   const logoutAdmin = () => {
     setIsAdminAuthenticated(false);
+    setMpesaTransactions([]);
+    setClients(currentClient ? [currentClient] : []);
+    setOrders((prev) => prev.filter((o) => belongsToClient(o, currentClient)));
+    setViewingAppointments((prev) => prev.filter((v) => belongsToClient(v, currentClient)));
     try {
-      sessionStorage.removeItem('tech_sokoni_admin_auth');
+      sessionStorage.removeItem(ADMIN_AUTH_STORAGE_KEY);
+      sessionStorage.removeItem(ADMIN_KEY_STORAGE_KEY);
+      localStorage.removeItem(STORAGE_KEYS.ORDERS);
+      localStorage.removeItem(STORAGE_KEYS.MPESA_TX);
+      localStorage.removeItem(STORAGE_KEYS.CLIENTS);
+      localStorage.removeItem(STORAGE_KEYS.VIEWING_APPOINTMENTS);
     } catch {}
     navigate({ page: 'home' });
   };
@@ -2271,7 +2419,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-key': '1940',
+        'x-admin-key': getStoredAdminKey(),
       },
       body: JSON.stringify(created),
     })
@@ -2327,7 +2475,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-key': '1940',
+        'x-admin-key': getStoredAdminKey(),
       },
       body: JSON.stringify(updates),
     }).catch((err) => console.warn('Failed to update product on server:', err));
@@ -2358,7 +2506,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
 
     fetch(`/api/products/${id}`, {
       method: 'DELETE',
-      headers: { 'x-admin-key': '1940' },
+      headers: { 'x-admin-key': getStoredAdminKey() },
     }).catch((err) => console.warn('Failed to delete product on server:', err));
 
     showToast('Moved product to Recycle Bin (retained for 30 days)');
@@ -2376,7 +2524,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
 
     fetch(`/api/products/${id}/restore`, {
       method: 'POST',
-      headers: { 'x-admin-key': '1940' },
+      headers: { 'x-admin-key': getStoredAdminKey() },
     }).catch((err) => console.warn('Failed to restore product on server:', err));
 
     showToast('Restored product to live Storefront');
@@ -2388,7 +2536,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
 
     fetch(`/api/products/${id}?permanent=true`, {
       method: 'DELETE',
-      headers: { 'x-admin-key': '1940' },
+      headers: { 'x-admin-key': getStoredAdminKey() },
     }).catch((err) => console.warn('Failed to purge product on server:', err));
 
     showToast('Permanently purged product from database');
@@ -2418,7 +2566,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-key': '1940',
+        'x-admin-key': getStoredAdminKey(),
       },
       body: JSON.stringify(copy),
     }).catch((err) => console.warn('Failed to duplicate product on server:', err));
@@ -2481,7 +2629,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-key': '1940',
+        'x-admin-key': getStoredAdminKey(),
       },
       body: JSON.stringify({ status, trackingNote }),
     }).catch((err) => console.warn('Failed to update order status on server:', err));
@@ -2497,7 +2645,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       const res = await fetch(`/api/orders/${orderId}`, {
         method: 'DELETE',
         headers: {
-          'x-admin-key': '1940',
+          'x-admin-key': getStoredAdminKey(),
         },
       });
       showToast('Order removed from registry');
@@ -3047,7 +3195,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            'x-admin-key': '1940',
+            'x-admin-key': getStoredAdminKey(),
           },
           body: JSON.stringify({ status, auditNote: reasonOrNote, actor }),
         }).catch((err) => console.warn('Failed to update viewing on server:', err));
@@ -3093,7 +3241,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            'x-admin-key': '1940',
+            'x-admin-key': getStoredAdminKey(),
           },
           body: JSON.stringify({
             viewingDate: newDate,
@@ -3118,7 +3266,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       const res = await fetch(`/api/viewings/${appointmentId}`, {
         method: 'DELETE',
         headers: {
-          'x-admin-key': '1940',
+          'x-admin-key': getStoredAdminKey(),
         },
       });
       showToast('Viewing appointment deleted');
@@ -3158,7 +3306,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-admin-key': '1940',
+          'x-admin-key': getStoredAdminKey(),
         },
       });
       if (res.ok) {
@@ -3434,6 +3582,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         isAdminAuthenticated,
         authenticateAdmin,
         logoutAdmin,
+        getAdminHeaders,
         navigate,
         setIsCartOpen,
         setIsSearchOpen,

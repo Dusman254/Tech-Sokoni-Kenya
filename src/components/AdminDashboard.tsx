@@ -46,10 +46,14 @@ import {
   OrderStatus,
   Product,
   ProductCondition,
+  ProductSpecifications,
   ProductVariationGroup,
 } from '../types/store';
 import { AiProductService } from '../services/aiProductService';
-import { parseAndEnforceExactUserSpecs } from '../utils/exactProductParser';
+import {
+  formatSpecLabel,
+  getSpecFieldsForCategory,
+} from '../utils/categorySpecsConfig';
 import { downloadOrderReceiptPdf } from '../services/pdfReceiptService';
 import { errorTracker } from '../services/errorTracker';
 import { analyticsService } from '../services/analyticsService';
@@ -103,6 +107,7 @@ export const AdminDashboard: React.FC = () => {
     isAdminAuthenticated,
     authenticateAdmin,
     logoutAdmin,
+    getAdminHeaders,
     navigate,
     formatPrice,
     getEffectivePricing,
@@ -134,9 +139,10 @@ export const AdminDashboard: React.FC = () => {
     verifyMfaCode,
   } = useStore();
 
-  // Hidden Admin Passcode & 2-Step Verification Gate State
+  // Hidden Admin Passcode & Verification Gate State
   const [passcodeInput, setPasscodeInput] = useState('');
   const [passcodeError, setPasscodeError] = useState(false);
+  const [isVerifyingPasscode, setIsVerifyingPasscode] = useState(false);
   const [adminMfaStep, setAdminMfaStep] = useState<'passcode' | '2step_code'>('passcode');
   const [adminMfaCode, setAdminMfaCode] = useState('');
   const [adminMfaError, setAdminMfaError] = useState('');
@@ -243,11 +249,40 @@ export const AdminDashboard: React.FC = () => {
     smtpSecure: settings.smtpSecure !== undefined ? settings.smtpSecure : true,
   });
 
+  useEffect(() => {
+    if (!isAdminAuthenticated) return;
+    if (settings.adminNotificationEmail) {
+      setNotificationRecipientInput(settings.adminNotificationEmail);
+    }
+    setNotifyOnOrderState(settings.notifyOnNewOrder !== false);
+    setNotifyOnBookingState(settings.notifyOnNewBooking !== false);
+    setNotifyOnWarrantyState(settings.notifyOnWarrantyReg !== false);
+    setSmtpForm({
+      smtpHost: settings.smtpHost || '',
+      smtpPort: settings.smtpPort || 465,
+      smtpUser: settings.smtpUser || '',
+      smtpPass: settings.smtpPass || '',
+      smtpSecure: settings.smtpSecure !== undefined ? settings.smtpSecure : true,
+    });
+  }, [
+    isAdminAuthenticated,
+    settings.adminNotificationEmail,
+    settings.notifyOnNewOrder,
+    settings.notifyOnNewBooking,
+    settings.notifyOnWarrantyReg,
+    settings.smtpHost,
+    settings.smtpPort,
+    settings.smtpUser,
+    settings.smtpPass,
+    settings.smtpSecure,
+  ]);
+
   const fetchNotificationsHistory = async () => {
+    if (!isAdminAuthenticated) return;
     setIsLoadingNotifications(true);
     try {
       const res = await fetch('/api/notifications', {
-        headers: { 'x-admin-key': '1940' },
+        headers: { ...getAdminHeaders() },
       });
       const contentType = res.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
@@ -270,10 +305,14 @@ export const AdminDashboard: React.FC = () => {
   };
 
   useEffect(() => {
+    if (!isAdminAuthenticated) {
+      setNotificationsList([]);
+      return;
+    }
     if (activeTab === 'notifications') {
       fetchNotificationsHistory();
     }
-  }, [activeTab]);
+  }, [activeTab, isAdminAuthenticated]);
 
   const handleSendTestNotification = async () => {
     setIsTestingEmail(true);
@@ -283,7 +322,7 @@ export const AdminDashboard: React.FC = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-admin-key': '1940',
+          ...getAdminHeaders(),
         },
         body: JSON.stringify({ recipient: notificationRecipientInput }),
       });
@@ -322,7 +361,7 @@ export const AdminDashboard: React.FC = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-admin-key': '1940',
+          ...getAdminHeaders(),
         },
         body: JSON.stringify(smtpForm),
       });
@@ -364,7 +403,7 @@ export const AdminDashboard: React.FC = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-admin-key': '1940',
+          ...getAdminHeaders(),
         },
         body: JSON.stringify(payload),
       });
@@ -591,6 +630,11 @@ export const AdminDashboard: React.FC = () => {
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [aiPromptInput, setAiPromptInput] = useState('');
   const [isAiGenerating, setIsAiGenerating] = useState(false);
+  const [aiGroundingSources, setAiGroundingSources] = useState<
+    Array<{ title?: string; url?: string }>
+  >([]);
+  const [customSpecKey, setCustomSpecKey] = useState('');
+  const [customSpecVal, setCustomSpecVal] = useState('');
   // Optional Variations Toggle — OFF by default so variations are never automatic
   const [variationsEnabled, setVariationsEnabled] = useState(false);
   const [isUploadingProductPhoto, setIsUploadingProductPhoto] = useState(false);
@@ -608,17 +652,7 @@ export const AdminDashboard: React.FC = () => {
     shortDescription: string;
     description: string;
     images: string[];
-    processor: string;
-    ram: string;
-    storage: string;
-    screenSize: string;
-    color: string;
-    os: string;
-    graphics: string;
-    ports: string;
-    battery: string;
-    weight: string;
-    warranty: string;
+    specs: Record<string, string>;
     variations: ProductVariationGroup[];
     featured: boolean;
     isNewArrival: boolean;
@@ -636,23 +670,13 @@ export const AdminDashboard: React.FC = () => {
     salePrice: '',
     stock: 10,
     condition: 'New',
-    shortSpec: 'M4 Pro · 32GB RAM · 1TB NVMe SSD · 16.0" · Space Black',
-    shortDescription:
-      'Precision hardware engineered for professional studio workflows.',
-    description:
-      'Full studio hardware configuration with verified warranty and express delivery.',
-    images: [STUDIO_IMAGES.laptopPro],
-    processor: 'Apple M4 Pro',
-    ram: '32GB',
-    storage: '1TB SSD',
-    screenSize: '16.0"',
-    color: 'Space Black',
-    os: 'macOS Sequoia',
-    graphics: '20-Core GPU',
-    ports: '3x Thunderbolt 5, HDMI, MagSafe 3',
-    battery: 'Up to 22 hours',
-    weight: '2.1 kg',
-    warranty: '6 Months Tech Sokoni Official Warranty',
+    shortSpec: '',
+    shortDescription: '',
+    description: '',
+    images: [],
+    specs: {
+      warranty: '6 Months Tech Sokoni Official Warranty',
+    },
     variations: [],
     featured: true,
     isNewArrival: true,
@@ -692,16 +716,23 @@ export const AdminDashboard: React.FC = () => {
     featured: true,
   });
 
-  // Handle Admin Passcode Submission (Immediate Access via Master Key 1940)
-  const handlePasscodeSubmit = (e: React.FormEvent) => {
+  // Handle Admin Passcode Submission (Verified via server endpoint)
+  const handlePasscodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passcodeInput.trim() === '1940') {
-      setPasscodeError(false);
-      authenticateAdmin('1940');
-      showToast('Admin Access Granted. Welcome to Store Management.');
-    } else {
-      setPasscodeError(true);
-      setPasscodeInput('');
+    if (!passcodeInput.trim() || isVerifyingPasscode) return;
+    setIsVerifyingPasscode(true);
+    setPasscodeError(false);
+    try {
+      const ok = await authenticateAdmin(passcodeInput);
+      if (ok) {
+        setPasscodeInput('');
+        showToast('Admin Access Granted. Welcome to Store Management.');
+      } else {
+        setPasscodeError(true);
+        setPasscodeInput('');
+      }
+    } finally {
+      setIsVerifyingPasscode(false);
     }
   };
 
@@ -717,8 +748,8 @@ export const AdminDashboard: React.FC = () => {
     try {
       const res = await verifyMfaCode('sirdusman@gmail.com', cleanCode, 'admin_login');
       if (res.ok && res.verified) {
-        authenticateAdmin('1940');
-        showToast('Executive authorization confirmed.');
+        setAdminMfaStep('passcode');
+        showToast('2-step code verified. Enter your authorization key to unlock.');
       } else {
         setAdminMfaError(res.error || 'Invalid security code. Please check your email or resend.');
       }
@@ -739,7 +770,7 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  // Trigger AI Product Auto-Generation via AiProductService with Strict Field Matching
+  // Trigger AI Product Auto-Generation via web-grounded AiProductService with strict token + category fidelity
   const triggerAiProductAutoFill = async (inputSeed?: string) => {
     const query = (inputSeed ?? (aiPromptInput || prodForm.name)).trim();
     if (!query) {
@@ -755,7 +786,7 @@ export const AdminDashboard: React.FC = () => {
         includeVariations: variationsEnabled,
       });
 
-      const enforced = parseAndEnforceExactUserSpecs(query);
+      setAiGroundingSources(generated.groundingSources || []);
 
       setProdForm((prev) => ({
         ...prev,
@@ -767,29 +798,18 @@ export const AdminDashboard: React.FC = () => {
         price: generated.price,
         shortSpec: generated.shortSpec,
         shortDescription: generated.shortDescription,
-        description: enforced.description,
-        processor: generated.specs.processor,
-        ram: generated.specs.ram,
-        storage: generated.specs.storage,
-        screenSize: generated.specs.screenSize,
-        color: generated.specs.color,
-        os: generated.specs.os,
-        graphics: generated.specs.graphics,
-        ports: generated.specs.ports,
-        battery: generated.specs.battery,
-        weight: generated.specs.weight,
-        warranty: generated.specs.warranty,
-        // Never overwrite or auto-enable variations unless variationsEnabled is ON
+        description: generated.description,
+        specs: { ...generated.specs },
         variations: variationsEnabled
           ? prev.variations.length > 0
             ? prev.variations
             : generated.variations
           : [],
-        images:
-          prev.images.length === 0 ? [enforced.defaultImg] : prev.images,
       }));
       showToast(
-        'AI auto-generated Product Name, SKU, Summary, Key Config & Technical Specs with strict field matching'
+        generated.groundingSources && generated.groundingSources.length > 0
+          ? `Verified online & generated ${generated.category} specs cleanly`
+          : `Auto-generated exact ${generated.category} specs cleanly`
       );
     } finally {
       setIsAiGenerating(false);
@@ -802,25 +822,25 @@ export const AdminDashboard: React.FC = () => {
     const defaultOptions =
       groupName === 'Storage'
         ? [
-            { id: `o-${Date.now()}-1`, label: prodForm.storage || '512GB SSD', priceDelta: 0, inStock: true },
-            { id: `o-${Date.now()}-2`, label: '1TB NVMe SSD', priceDelta: 18000, inStock: true },
-            { id: `o-${Date.now()}-3`, label: '2TB NVMe SSD', priceDelta: 38000, inStock: true },
+            { id: `o-${Date.now()}-1`, label: prodForm.specs.storage || '256GB SSD', priceDelta: 0, inStock: true },
+            { id: `o-${Date.now()}-2`, label: '512GB NVMe SSD', priceDelta: 12000, inStock: true },
+            { id: `o-${Date.now()}-3`, label: '1TB NVMe SSD', priceDelta: 24000, inStock: true },
           ]
         : groupName === 'RAM'
         ? [
-            { id: `o-${Date.now()}-1`, label: prodForm.ram || '16GB', priceDelta: 0, inStock: true },
-            { id: `o-${Date.now()}-2`, label: '32GB', priceDelta: 18000, inStock: true },
-            { id: `o-${Date.now()}-3`, label: '64GB', priceDelta: 38000, inStock: true },
+            { id: `o-${Date.now()}-1`, label: prodForm.specs.ram || '8GB', priceDelta: 0, inStock: true },
+            { id: `o-${Date.now()}-2`, label: '16GB', priceDelta: 10000, inStock: true },
+            { id: `o-${Date.now()}-3`, label: '32GB', priceDelta: 22000, inStock: true },
           ]
         : groupName === 'Color'
         ? [
-            { id: `o-${Date.now()}-1`, label: prodForm.color || 'Space Black', priceDelta: 0, inStock: true },
+            { id: `o-${Date.now()}-1`, label: prodForm.specs.color || 'Space Black', priceDelta: 0, inStock: true },
             { id: `o-${Date.now()}-2`, label: 'Natural Silver', priceDelta: 0, inStock: true },
             { id: `o-${Date.now()}-3`, label: 'Titanium Gray', priceDelta: 0, inStock: true },
           ]
         : groupName === 'Screen Size'
         ? [
-            { id: `o-${Date.now()}-1`, label: prodForm.screenSize || '14.0"', priceDelta: 0, inStock: true },
+            { id: `o-${Date.now()}-1`, label: prodForm.specs.screenSize || '14.0"', priceDelta: 0, inStock: true },
             { id: `o-${Date.now()}-2`, label: '16.0"', priceDelta: 25000, inStock: true },
           ]
         : [
@@ -1000,31 +1020,26 @@ export const AdminDashboard: React.FC = () => {
   const openCreateProduct = () => {
     setEditingProductId(null);
     setAiPromptInput('');
+    setAiGroundingSources([]);
+    setCustomSpecKey('');
+    setCustomSpecVal('');
     setVariationsEnabled(false);
     setProdForm({
       name: '',
       sku: `TS-SYS-${100 + products.length + 1}`,
-      brand: 'Apple',
+      brand: '',
       category: 'laptops',
-      price: 165000,
+      price: 45000,
       salePrice: '',
-      stock: 12,
+      stock: 10,
       condition: 'New',
       shortSpec: '',
       shortDescription: '',
       description: '',
-      images: [], // Start clean so user's uploaded picture becomes main front-store image
-      processor: '',
-      ram: '',
-      storage: '',
-      screenSize: '',
-      color: 'Space Black',
-      os: '',
-      graphics: '',
-      ports: '',
-      battery: '',
-      weight: '',
-      warranty: '6 Months Tech Sokoni Official Warranty',
+      images: [],
+      specs: {
+        warranty: '6 Months Tech Sokoni Official Warranty',
+      },
       variations: [],
       featured: true,
       isNewArrival: true,
@@ -1040,10 +1055,24 @@ export const AdminDashboard: React.FC = () => {
   const openEditProduct = (product: Product) => {
     setEditingProductId(product.id);
     setAiPromptInput(product.name);
+    setAiGroundingSources([]);
+    setCustomSpecKey('');
+    setCustomSpecVal('');
     const hasExistingVariations = Boolean(
       product.variations && product.variations.length > 0
     );
     setVariationsEnabled(hasExistingVariations);
+    const cleanedSpecs: Record<string, string> = {};
+    if (product.specs && typeof product.specs === 'object') {
+      for (const [k, v] of Object.entries(product.specs)) {
+        if (typeof v === 'string' && v.trim()) {
+          cleanedSpecs[k] = v.trim();
+        }
+      }
+    }
+    if (!cleanedSpecs.warranty) {
+      cleanedSpecs.warranty = '6 Months Official Tech Sokoni Warranty';
+    }
     setProdForm({
       name: product.name,
       sku: product.sku,
@@ -1057,17 +1086,7 @@ export const AdminDashboard: React.FC = () => {
       shortDescription: product.shortDescription,
       description: product.description,
       images: product.images.slice(0, 5),
-      processor: product.specs?.processor || '',
-      ram: product.specs?.ram || '',
-      storage: product.specs?.storage || '',
-      screenSize: product.specs?.screenSize || '',
-      color: product.specs?.color || 'Space Black',
-      os: product.specs?.os || '',
-      graphics: product.specs?.graphics || '',
-      ports: product.specs?.ports || '',
-      battery: product.specs?.battery || '',
-      weight: product.specs?.weight || '',
-      warranty: product.specs?.warranty || '6 Months Official Tech Sokoni Warranty',
+      specs: cleanedSpecs,
       variations: product.variations || [],
       featured: product.featured,
       isNewArrival: product.isNewArrival,
@@ -1083,6 +1102,40 @@ export const AdminDashboard: React.FC = () => {
   const handleSaveProduct = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanImages = prodForm.images.filter(Boolean).slice(0, 5);
+    const defaultCategoryImage =
+      prodForm.category === 'monitors'
+        ? STUDIO_IMAGES.monitorStudio
+        : prodForm.category === 'phones'
+        ? STUDIO_IMAGES.smartphoneUltra
+        : prodForm.category === 'tablets'
+        ? STUDIO_IMAGES.tabletPro
+        : prodForm.category === 'accessories'
+        ? STUDIO_IMAGES.headphonesAnc
+        : prodForm.category === 'printers'
+        ? STUDIO_IMAGES.printerLaser
+        : prodForm.category === 'networking'
+        ? STUDIO_IMAGES.networkingRouter
+        : prodForm.category === 'desktops'
+        ? STUDIO_IMAGES.desktopWorkstation
+        : STUDIO_IMAGES.laptopPro;
+
+    const categoryFieldKeys = new Set(
+      getSpecFieldsForCategory(prodForm.category).map((f) => f.key)
+    );
+    const finalSpecs: ProductSpecifications = {
+      warranty: '6 Months Tech Sokoni Official Warranty',
+    };
+    for (const [k, v] of Object.entries(prodForm.specs || {})) {
+      const trimmed = typeof v === 'string' ? v.trim() : '';
+      if (!trimmed) continue;
+      // Keep category-relevant fields plus any custom-entered keys
+      const isLaptopOnlyKey =
+        (k === 'processor' || k === 'ram' || k === 'os' || k === 'graphics') &&
+        !categoryFieldKeys.has(k);
+      if (!isLaptopOnlyKey) {
+        finalSpecs[k] = trimmed;
+      }
+    }
 
     const payload = {
       name: prodForm.name.trim() || 'Untitled Hardware System',
@@ -1097,20 +1150,8 @@ export const AdminDashboard: React.FC = () => {
       shortDescription: prodForm.shortDescription.trim(),
       description: prodForm.description.trim(),
       images:
-        cleanImages.length > 0 ? cleanImages : [STUDIO_IMAGES.laptopPro],
-      specs: {
-        processor: prodForm.processor || undefined,
-        ram: prodForm.ram || undefined,
-        storage: prodForm.storage || undefined,
-        screenSize: prodForm.screenSize || undefined,
-        color: prodForm.color || undefined,
-        os: prodForm.os || undefined,
-        graphics: prodForm.graphics || undefined,
-        ports: prodForm.ports || undefined,
-        battery: prodForm.battery || undefined,
-        weight: prodForm.weight || undefined,
-        warranty: prodForm.warranty || '6 Months Tech Sokoni Official Warranty',
-      },
+        cleanImages.length > 0 ? cleanImages : [defaultCategoryImage],
+      specs: finalSpecs,
       variations: variationsEnabled ? prodForm.variations : [],
       featured: prodForm.featured,
       isNewArrival: prodForm.isNewArrival,
@@ -1213,7 +1254,7 @@ export const AdminDashboard: React.FC = () => {
               Store Management Console
             </h1>
             <p className="text-xs text-[#6E6D68] mt-1 leading-relaxed">
-              Enter authorization key (<strong>1940</strong>) to unlock live catalog, orders, and inventory controls.
+              Enter your administrator authorization key to unlock live catalog, orders, and inventory controls.
             </p>
           </div>
 
@@ -1227,7 +1268,7 @@ export const AdminDashboard: React.FC = () => {
                 setPasscodeInput(e.target.value);
                 setPasscodeError(false);
               }}
-              placeholder="Authorization Key (1940)"
+              placeholder="Enter Authorization Key"
               className="w-full bg-[#EAE9E4] border border-[#141413]/25 px-4 py-3 text-center font-mono-num text-sm tracking-[0.3em] text-[#141413] focus:outline-none focus:border-[#141413]"
             />
 
@@ -1239,9 +1280,10 @@ export const AdminDashboard: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full py-3 bg-[#141413] text-[#F4F3EF] text-xs font-mono-num uppercase tracking-[0.2em] hover:bg-[#2B2B28] transition-colors cursor-pointer"
+              disabled={isVerifyingPasscode}
+              className="w-full py-3 bg-[#141413] text-[#F4F3EF] text-xs font-mono-num uppercase tracking-[0.2em] hover:bg-[#2B2B28] disabled:opacity-50 transition-colors cursor-pointer"
             >
-              Unlock Management Console
+              {isVerifyingPasscode ? 'Verifying Authorization...' : 'Unlock Management Console'}
             </button>
           </form>
 
@@ -4096,7 +4138,7 @@ export const AdminDashboard: React.FC = () => {
                       triggerAiProductAutoFill(aiPromptInput);
                     }
                   }}
-                  placeholder='e.g. HP EliteBook 840 G8 Core i5 16GB RAM 512GB SSD 14" Silver...'
+                  placeholder='e.g. HP EliteBook 830 G7 i5/8/256 10th Gen, Dell UltraSharp U2723QE 27" 4K, Logitech MX Master 3S...'
                   className="flex-1 bg-[#252523] border border-[#F4F3EF]/20 px-3.5 py-2.5 text-xs text-[#F4F3EF] placeholder:text-[#8E8D87] focus:outline-none focus:border-[#F4F3EF]"
                 />
                 <button
@@ -4280,129 +4322,182 @@ export const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Technical Specifications Matrix */}
+            {/* Condition & Detailed Overview */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-[10px] font-mono-num uppercase text-[#6E6D68] mb-1">
+                  Hardware Condition
+                </label>
+                <select
+                  value={prodForm.condition}
+                  onChange={(e) =>
+                    setProdForm({
+                      ...prodForm,
+                      condition: e.target.value as ProductCondition,
+                    })
+                  }
+                  className="w-full bg-[#EAE9E4]/60 border border-[#141413]/20 px-3 py-2 text-xs text-[#141413]"
+                >
+                  <option value="New">New (Sealed / Boxed)</option>
+                  <option value="Refurbished">Refurbished (Ex-UK / Grade A)</option>
+                  <option value="Used">Pre-Owned / Used</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[10px] font-mono-num uppercase text-[#6E6D68] mb-1">
+                  Detailed Overview (`description`)
+                </label>
+                <textarea
+                  rows={2}
+                  value={prodForm.description}
+                  onChange={(e) =>
+                    setProdForm({ ...prodForm, description: e.target.value })
+                  }
+                  placeholder="Authentic overview of this product for its product page..."
+                  className="w-full bg-[#EAE9E4]/60 border border-[#141413]/20 px-3 py-2 text-xs text-[#141413]"
+                />
+              </div>
+            </div>
+
+            {aiGroundingSources.length > 0 && (
+              <div className="px-3 py-2 bg-[#1F6F43]/10 border border-[#1F6F43]/25 text-[10px] font-mono-num text-[#1F6F43] flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-bold uppercase tracking-wider">Web-Verified Sources:</span>
+                {aiGroundingSources.map((src, i) => (
+                  <a
+                    key={i}
+                    href={src.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline hover:opacity-80 truncate max-w-[220px]"
+                  >
+                    {src.title || src.url}
+                  </a>
+                ))}
+              </div>
+            )}
+
+            {/* Dynamic Category-Adaptive Technical Specifications Matrix */}
             <div className="p-4 bg-[#EAE9E4]/50 border border-[#141413]/12 space-y-3">
-              <p className="text-[10px] font-mono-num uppercase tracking-wider text-[#141413] font-semibold">
-                Technical Specifications (Exact Match With Input)
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[9px] font-mono-num uppercase text-[#6E6D68]">
-                    Processor
-                  </label>
-                  <input
-                    type="text"
-                    value={prodForm.processor}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, processor: e.target.value })
-                    }
-                    className="w-full bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1.5 text-xs text-[#141413]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[9px] font-mono-num uppercase text-[#6E6D68]">
-                    Memory (RAM)
-                  </label>
-                  <input
-                    type="text"
-                    value={prodForm.ram}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, ram: e.target.value })
-                    }
-                    className="w-full bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1.5 text-xs text-[#141413]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[9px] font-mono-num uppercase text-[#6E6D68]">
-                    Storage
-                  </label>
-                  <input
-                    type="text"
-                    value={prodForm.storage}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, storage: e.target.value })
-                    }
-                    className="w-full bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1.5 text-xs text-[#141413]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[9px] font-mono-num uppercase text-[#6E6D68]">
-                    Display / Screen Size
-                  </label>
-                  <input
-                    type="text"
-                    value={prodForm.screenSize}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, screenSize: e.target.value })
-                    }
-                    className="w-full bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1.5 text-xs text-[#141413]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[9px] font-mono-num uppercase text-[#6E6D68]">
-                    Color / Finish
-                  </label>
-                  <input
-                    type="text"
-                    value={prodForm.color}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, color: e.target.value })
-                    }
-                    className="w-full bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1.5 text-xs text-[#141413]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[9px] font-mono-num uppercase text-[#6E6D68]">
-                    Operating System
-                  </label>
-                  <input
-                    type="text"
-                    value={prodForm.os}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, os: e.target.value })
-                    }
-                    className="w-full bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1.5 text-xs text-[#141413]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[9px] font-mono-num uppercase text-[#6E6D68]">
-                    Graphics / GPU
-                  </label>
-                  <input
-                    type="text"
-                    value={prodForm.graphics}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, graphics: e.target.value })
-                    }
-                    className="w-full bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1.5 text-xs text-[#141413]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[9px] font-mono-num uppercase text-[#6E6D68]">
-                    Ports & I/O
-                  </label>
-                  <input
-                    type="text"
-                    value={prodForm.ports}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, ports: e.target.value })
-                    }
-                    className="w-full bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1.5 text-xs text-[#141413]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[9px] font-mono-num uppercase text-[#6E6D68]">
-                    Weight
-                  </label>
-                  <input
-                    type="text"
-                    value={prodForm.weight}
-                    onChange={(e) =>
-                      setProdForm({ ...prodForm, weight: e.target.value })
-                    }
-                    className="w-full bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1.5 text-xs text-[#141413]"
-                  />
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[10px] font-mono-num uppercase tracking-wider text-[#141413] font-semibold">
+                  {categories.find((c) => c.id === prodForm.category)?.name || prodForm.category} Technical Specifications
+                </p>
+                <span className="text-[9px] font-mono-num uppercase tracking-wider text-[#6E6D68]">
+                  Category-Adaptive Fields
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {getSpecFieldsForCategory(prodForm.category).map((field) => (
+                  <div key={field.key}>
+                    <label className="block text-[9px] font-mono-num uppercase text-[#6E6D68] mb-0.5">
+                      {field.label}
+                    </label>
+                    <input
+                      type="text"
+                      value={prodForm.specs[field.key] || ''}
+                      placeholder={field.placeholder}
+                      onChange={(e) =>
+                        setProdForm({
+                          ...prodForm,
+                          specs: {
+                            ...prodForm.specs,
+                            [field.key]: e.target.value,
+                          },
+                        })
+                      }
+                      className="w-full bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1.5 text-xs text-[#141413]"
+                    />
+                  </div>
+                ))}
+
+                {/* Render any additional custom spec keys not in the default category template */}
+                {Object.entries(prodForm.specs)
+                  .filter(
+                    ([k]) =>
+                      !getSpecFieldsForCategory(prodForm.category).some((f) => f.key === k) &&
+                      k !== 'processor' &&
+                      k !== 'ram' &&
+                      k !== 'os' &&
+                      k !== 'graphics'
+                  )
+                  .map(([extraKey, extraVal]) => (
+                    <div key={extraKey}>
+                      <div className="flex items-center justify-between mb-0.5">
+                        <label className="block text-[9px] font-mono-num uppercase text-[#6E6D68]">
+                          {formatSpecLabel(extraKey)}
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextSpecs = { ...prodForm.specs };
+                            delete nextSpecs[extraKey];
+                            setProdForm({ ...prodForm, specs: nextSpecs });
+                          }}
+                          className="text-[10px] text-[#6E6D68] hover:text-[#D94E34] cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={extraVal}
+                        onChange={(e) =>
+                          setProdForm({
+                            ...prodForm,
+                            specs: {
+                              ...prodForm.specs,
+                              [extraKey]: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1.5 text-xs text-[#141413]"
+                      />
+                    </div>
+                  ))}
+              </div>
+
+              {/* Quick Custom Spec Adder */}
+              <div className="pt-2 border-t border-[#141413]/10 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                <input
+                  type="text"
+                  value={customSpecKey}
+                  onChange={(e) => setCustomSpecKey(e.target.value)}
+                  placeholder="Custom spec name (e.g. Sensor DPI, Cable Length)"
+                  className="sm:w-1/3 bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1 text-[11px] text-[#141413]"
+                />
+                <input
+                  type="text"
+                  value={customSpecVal}
+                  onChange={(e) => setCustomSpecVal(e.target.value)}
+                  placeholder="Spec value..."
+                  className="flex-1 bg-[#F4F3EF] border border-[#141413]/15 px-2.5 py-1 text-[11px] text-[#141413]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const rawKey = customSpecKey.trim();
+                    const rawVal = customSpecVal.trim();
+                    if (!rawKey || !rawVal) return;
+                    const camelKey = rawKey
+                      .replace(/[^a-zA-Z0-9\s]/g, ' ')
+                      .trim()
+                      .split(/\s+/)
+                      .map((w, i) =>
+                        i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+                      )
+                      .join('');
+                    if (!camelKey) return;
+                    setProdForm({
+                      ...prodForm,
+                      specs: { ...prodForm.specs, [camelKey]: rawVal },
+                    });
+                    setCustomSpecKey('');
+                    setCustomSpecVal('');
+                  }}
+                  className="px-3 py-1 border border-[#141413]/25 bg-[#F4F3EF] hover:border-[#141413] text-[10px] font-mono-num uppercase tracking-wider cursor-pointer shrink-0"
+                >
+                  + Add Spec
+                </button>
               </div>
             </div>
 
