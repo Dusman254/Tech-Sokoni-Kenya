@@ -1,7 +1,7 @@
 // server.ts
 import express from "express";
-import fs2 from "fs";
-import path2 from "path";
+import fs3 from "fs";
+import path3 from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 import { GoogleGenAI, Type } from "@google/genai";
 
@@ -123,161 +123,7 @@ var CATEGORIES = [
     startingPrice: 65e3
   }
 ];
-var INITIAL_PRODUCTS = [
-  {
-    id: "prod-macbook-pro-16-m3",
-    sku: "TS-MBP-16-M3P",
-    name: 'Apple MacBook Pro 16" (M3 Pro, 18GB, 512GB)',
-    brand: "Apple",
-    category: "laptops",
-    price: 345e3,
-    salePrice: 335e3,
-    stock: 5,
-    condition: "New",
-    shortSpec: 'Apple M3 Pro \xB7 18GB Unified \xB7 512GB SSD \xB7 16.2" Liquid Retina XDR \xB7 Space Black',
-    shortDescription: "Pro performance powerhouse with 12-core CPU, 18-core GPU, up to 22 hours battery life, and studio-grade audio.",
-    description: "Engineered for developers, audio engineers, and creative directors. Features Liquid Retina XDR display with 1,600 nits peak HDR brightness, three Thunderbolt 4 ports, MagSafe 3, HDMI, and SDXC card reader. 100% genuine Apple serial verified with 6-Month Local & Manufacturer Warranty.",
-    images: [STUDIO_IMAGES.laptopPro],
-    specs: {
-      processor: "Apple M3 Pro (12-Core CPU, 18-Core GPU)",
-      ram: "18GB Unified Memory",
-      storage: "512GB High-Speed PCIe SSD",
-      screenSize: "16.2-inch Liquid Retina XDR (3456 x 2234)",
-      color: "Space Black",
-      os: "macOS Sonoma",
-      battery: "100Wh Lithium-Polymer (up to 22h)",
-      weight: "2.14 kg",
-      warranty: "6 Months Official Tech Sokoni Warranty"
-    },
-    variations: [
-      {
-        id: "var-storage",
-        name: "Storage",
-        options: [
-          { id: "opt-512gb", label: "512GB SSD", priceDelta: 0, inStock: true },
-          { id: "opt-1tb", label: "1TB SSD", priceDelta: 35e3, inStock: true }
-        ]
-      },
-      {
-        id: "var-ram",
-        name: "Unified RAM",
-        options: [
-          { id: "opt-18gb", label: "18GB Unified", priceDelta: 0, inStock: true },
-          { id: "opt-36gb", label: "36GB Unified", priceDelta: 5e4, inStock: true }
-        ]
-      }
-    ],
-    featured: true,
-    isNewArrival: true,
-    inShowroomRail: true,
-    rating: 5,
-    reviewCount: 14,
-    reviews: [],
-    deliveryInfo: "Same-day 2-hour courier across Nairobi or in-person viewing at Kenyatta Pioneer Shop 514.",
-    allowSampleViewing: true
-  },
-  {
-    id: "prod-dell-xps-15-9530",
-    sku: "TS-XPS-15-9530",
-    name: "Dell XPS 15 9530 (Core i7-13700H, 32GB, 1TB, RTX 4060)",
-    brand: "Dell",
-    category: "laptops",
-    price: 215e3,
-    stock: 3,
-    condition: "Refurbished",
-    shortSpec: 'Core i7-13700H \xB7 32GB DDR5 \xB7 1TB NVMe \xB7 15.6" 3.5K OLED Touch \xB7 RTX 4060 8GB',
-    shortDescription: "CNC machined aluminum executive workstation with stunning InfinityEdge 3.5K OLED touchscreen and discrete NVIDIA GeForce graphics.",
-    description: "Premium creator workstation with 14-core Intel Core i7, 32GB DDR5 dual-channel memory, and calibrated OLED panel with 100% DCI-P3 color gamut. Fully diagnostic-tested with 100% battery health and clean cosmetic chassis. 6 Months Tech Sokoni Local Warranty.",
-    images: [STUDIO_IMAGES.laptopPro],
-    specs: {
-      processor: "Intel Core i7-13700H (14 Cores, 20 Threads, up to 5.0GHz)",
-      ram: "32GB DDR5 4800MHz",
-      storage: "1TB PCIe 4.0 NVMe SSD",
-      screenSize: "15.6-inch 3.5K (3456 x 2160) OLED Touch",
-      graphics: "NVIDIA GeForce RTX 4060 8GB GDDR6",
-      color: "Platinum Silver exterior / Black carbon fiber palmrest",
-      os: "Windows 11 Pro",
-      battery: "86Wh (Excellent Health)",
-      weight: "1.92 kg",
-      warranty: "6 Months Tech Sokoni Showroom Warranty"
-    },
-    featured: true,
-    isNewArrival: false,
-    inShowroomRail: true,
-    rating: 4.9,
-    reviewCount: 9,
-    reviews: [],
-    deliveryInfo: "In-person inspection encouraged at Kenyatta Avenue showroom before payment.",
-    allowSampleViewing: true
-  },
-  {
-    id: "prod-hp-elitebook-840-g10",
-    sku: "TS-HP-840-G10",
-    name: "HP EliteBook 840 G10 (Core i7-1365U, 16GB, 512GB)",
-    brand: "HP",
-    category: "laptops",
-    price: 148e3,
-    salePrice: 142e3,
-    stock: 8,
-    condition: "New",
-    shortSpec: 'Core i7-1365U vPro \xB7 16GB DDR5 \xB7 512GB Gen4 SSD \xB7 14" WUXGA Anti-Glare \xB7 Silver',
-    shortDescription: "Enterprise executive standard with HP Wolf Security, ultra-light magnesium chassis, 5MP IR webcam, and Bang & Olufsen audio.",
-    description: "Built for heavy commercial and corporate workflows. Features HP Sure Start self-healing BIOS, backlit spill-resistant keyboard, Wi-Fi 6E, and all-day battery life. Brand new sealed unit with 6 Months Local Kenya Warranty.",
-    images: [STUDIO_IMAGES.laptopPro],
-    specs: {
-      processor: "Intel Core i7-1365U (10 Cores, 12 Threads, vPro Enterprise)",
-      ram: "16GB DDR5 5200MHz",
-      storage: "512GB PCIe Gen4 NVMe TLC SSD",
-      screenSize: "14.0-inch WUXGA (1920 x 1200) IPS 400 nits",
-      color: "Pike Silver Aluminum",
-      os: "Windows 11 Pro Licensed",
-      battery: "51Wh Long Life (Fast charge 50% in 30 mins)",
-      weight: "1.36 kg",
-      warranty: "6 Months HP Kenya & Tech Sokoni Warranty"
-    },
-    featured: false,
-    isNewArrival: true,
-    inShowroomRail: true,
-    rating: 4.8,
-    reviewCount: 11,
-    reviews: [],
-    deliveryInfo: "Available for in-person testing at Kenyatta Pioneer Shop 514 or Same-Day Delivery.",
-    allowSampleViewing: true
-  },
-  {
-    id: "prod-lenovo-thinkpad-x1-carbon-gen11",
-    sku: "TS-LEN-X1C-G11",
-    name: "Lenovo ThinkPad X1 Carbon Gen 11 (Core i7, 16GB, 512GB)",
-    brand: "Lenovo",
-    category: "laptops",
-    price: 175e3,
-    stock: 4,
-    condition: "Refurbished",
-    shortSpec: 'Core i7-1355U \xB7 16GB LPDDR5 \xB7 512GB NVMe \xB7 14" 2.8K OLED \xB7 Deep Black',
-    shortDescription: "Ultra-durable carbon-fiber flagship with legendary ThinkPad keyboard, 2.8K OLED display, and MIL-STD 810H military certification.",
-    description: "The gold standard in portable corporate computing. Certified against 12 military-grade requirements and more than 200 quality checks. Includes fingerprint reader, Windows Hello facial recognition, and dual Thunderbolt 4 ports. 6 Months Showroom Warranty.",
-    images: [STUDIO_IMAGES.laptopPro],
-    specs: {
-      processor: "Intel Core i7-1355U (10 Cores, 12 Threads)",
-      ram: "16GB Soldered LPDDR5 6400MHz",
-      storage: "512GB M.2 2280 PCIe 4.0 SSD",
-      screenSize: "14.0-inch 2.8K (2880 x 1800) OLED 400 nits 100% DCI-P3",
-      color: "Deep Black Carbon Fiber weave",
-      os: "Windows 11 Pro",
-      battery: "57Wh (Rapid Charge)",
-      weight: "1.12 kg",
-      warranty: "6 Months Tech Sokoni Warranty"
-    },
-    featured: false,
-    isNewArrival: false,
-    inShowroomRail: true,
-    rating: 5,
-    reviewCount: 8,
-    reviews: [],
-    deliveryInfo: "Test keyboard, display, and battery health at our Kenyatta Avenue showroom.",
-    allowSampleViewing: true
-  }
-];
+var INITIAL_PRODUCTS = [];
 var INITIAL_OFFERS = [];
 var INITIAL_ORDERS = [];
 var INITIAL_SETTINGS = {
@@ -368,6 +214,86 @@ function normalizeKenyanPhone(phone) {
   return phone.trim();
 }
 var INITIAL_VIEWING_APPOINTMENTS = [];
+
+// serverFirestoreSync.ts
+var FIRESTORE_PROJECT_ID = "techsokonikenya";
+var FIRESTORE_PRODUCTS_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/(default)/documents/products?pageSize=150`;
+var LEGACY_MOCK_PRODUCT_IDS = /* @__PURE__ */ new Set([
+  "prod-macbook-pro-16-m3",
+  "prod-dell-xps-15-9530",
+  "prod-hp-elitebook-840-g10",
+  "prod-lenovo-thinkpad-x1-carbon-gen11",
+  "prod-1792490891419-ibu1",
+  "prod-1792510772392-akqa",
+  "test-cross-browser-phone-prod-1",
+  "connectivity-probe"
+]);
+var cachedProducts = null;
+var cacheTimestamp = 0;
+var CACHE_TTL_MS = 2e4;
+function invalidateFirestoreProductsCache() {
+  cachedProducts = null;
+  cacheTimestamp = 0;
+}
+function decodeFirestoreValue(val) {
+  if (!val || typeof val !== "object") return void 0;
+  if ("stringValue" in val) return val.stringValue;
+  if ("integerValue" in val) return Number(val.integerValue);
+  if ("doubleValue" in val) return Number(val.doubleValue);
+  if ("booleanValue" in val) return Boolean(val.booleanValue);
+  if ("nullValue" in val) return void 0;
+  if ("arrayValue" in val) {
+    return (val.arrayValue?.values || []).map(decodeFirestoreValue).filter((v) => v !== void 0);
+  }
+  if ("mapValue" in val) {
+    const out = {};
+    for (const [k, v] of Object.entries(val.mapValue?.fields || {})) {
+      const dec = decodeFirestoreValue(v);
+      if (dec !== void 0) out[k] = dec;
+    }
+    return out;
+  }
+  return void 0;
+}
+function isCleanRealProduct(p) {
+  if (!p || !p.id || !p.name) return false;
+  if (p.test === true) return false;
+  if (LEGACY_MOCK_PRODUCT_IDS.has(p.id)) return false;
+  if (typeof p.name === "string" && p.name.includes("(Test Sync)")) return false;
+  return true;
+}
+async function fetchLiveProductsFromFirestore() {
+  const now = Date.now();
+  if (cachedProducts && now - cacheTimestamp < CACHE_TTL_MS) {
+    return cachedProducts;
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(FIRESTORE_PRODUCTS_URL, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return cachedProducts;
+    const json = await res.json();
+    const docs = Array.isArray(json.documents) ? json.documents : [];
+    const parsed = [];
+    for (const doc of docs) {
+      const id = String(doc.name || "").split("/").pop() || "";
+      const raw = decodeFirestoreValue({ mapValue: { fields: doc.fields || {} } }) || {};
+      raw.id = id;
+      if (isCleanRealProduct(raw)) {
+        parsed.push(raw);
+      }
+    }
+    if (parsed.length > 0) {
+      cachedProducts = parsed;
+      cacheTimestamp = now;
+      return parsed;
+    }
+    return cachedProducts;
+  } catch {
+    return cachedProducts;
+  }
+}
 
 // serverDb.ts
 var __filename = fileURLToPath(import.meta.url);
@@ -471,6 +397,9 @@ function initServerDatabase() {
             (v) => v.bookingReference !== "TSV-2026-3338" && v.bookingReference !== "TSV-2026-7785" && v.id !== "viewing-1793374552630-twhd" && v.id !== "viewing-1792490919221-1yae" && v.id !== "viewing-tsv-2026-0001" && v.id !== "viewing-tsv-2026-0002"
           );
         }
+        if (Array.isArray(parsed.products)) {
+          parsed.products = parsed.products.filter((p) => isCleanRealProduct(p));
+        }
         dbMemory = parsed;
         persistDatabaseSync();
         console.log(
@@ -513,6 +442,7 @@ function initServerDatabase() {
             if (parsed.settings.notifyOnNewBooking === void 0) parsed.settings.notifyOnNewBooking = true;
             if (parsed.settings.notifyOnWarrantyReg === void 0) parsed.settings.notifyOnWarrantyReg = true;
           }
+          parsed.products = parsed.products.filter((p) => isCleanRealProduct(p));
           dbMemory = parsed;
           persistDatabaseSync();
           return dbMemory;
@@ -1826,6 +1756,215 @@ If you did not authorize this, contact us immediately at +254 792 620 789.
   });
 }
 
+// serverSitemap.ts
+import fs2 from "fs";
+import path2 from "path";
+function escapeXml(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+function getImageExtensionFromDataUri(dataUri) {
+  const match = dataUri.match(/^data:image\/([a-zA-Z0-9.+-]+);base64,/i);
+  const subtype = match?.[1]?.toLowerCase() || "";
+  if (subtype.includes("png")) return "png";
+  if (subtype.includes("webp")) return "webp";
+  if (subtype.includes("gif")) return "gif";
+  return "jpg";
+}
+function resolveProductImageUrl(product, index, origin) {
+  const img = Array.isArray(product.images) ? product.images[index] : void 0;
+  if (!img || typeof img !== "string") {
+    return `${origin}/tech-sokoni-logo.svg`;
+  }
+  if (img.startsWith("http://") || img.startsWith("https://")) {
+    return img;
+  }
+  if (img.startsWith("/")) {
+    return `${origin}${img}`;
+  }
+  if (img.startsWith("data:image/")) {
+    const ext = getImageExtensionFromDataUri(img);
+    return `${origin}/media/products/${encodeURIComponent(product.id)}/${index}.${ext}`;
+  }
+  return `${origin}/tech-sokoni-logo.svg`;
+}
+function buildProductJsonLd(origin, product) {
+  const finalPrice = product.salePrice && Number(product.salePrice) > 0 && Number(product.salePrice) < Number(product.price) ? Math.round(Number(product.salePrice)) : Math.max(0, Math.round(Number(product.price) || 0));
+  const images = Array.isArray(product.images) && product.images.length > 0 ? product.images.slice(0, 5).map((_, idx) => resolveProductImageUrl(product, idx, origin)) : [`${origin}/tech-sokoni-logo.svg`];
+  const productUrl = `${origin}/product/${encodeURIComponent(product.id)}`;
+  const skuVal = product.sku || product.id;
+  const reviewsList = Array.isArray(product.reviews) ? product.reviews : [];
+  const reviewCount = reviewsList.length > 0 ? reviewsList.length : Number(product.reviewCount) > 0 ? Number(product.reviewCount) : 0;
+  const ratingValue = reviewsList.length > 0 ? Number(
+    (reviewsList.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / reviewsList.length).toFixed(1)
+  ) : Number(product.rating) > 0 ? Number(Number(product.rating).toFixed(1)) : 0;
+  const itemCondition = product.condition === "Refurbished" ? "https://schema.org/RefurbishedCondition" : product.condition === "Used" ? "https://schema.org/UsedCondition" : "https://schema.org/NewCondition";
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    productID: product.id,
+    sku: skuVal,
+    mpn: skuVal,
+    name: product.name,
+    description: product.description || product.shortDescription || product.shortSpec || `${product.name} available at Tech Sokoni Kenya`,
+    image: images,
+    url: productUrl,
+    brand: {
+      "@type": "Brand",
+      name: product.brand || "Tech Sokoni"
+    },
+    category: product.category,
+    itemCondition,
+    offers: {
+      "@type": "Offer",
+      url: productUrl,
+      priceCurrency: "KES",
+      price: String(finalPrice),
+      priceValidUntil: "2027-12-31",
+      availability: Number(product.stock) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      itemCondition,
+      seller: {
+        "@type": "Organization",
+        name: "Tech Sokoni Kenya",
+        url: origin
+      },
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingRate: {
+          "@type": "MonetaryAmount",
+          value: "0",
+          currency: "KES"
+        },
+        shippingDestination: {
+          "@type": "DefinedRegion",
+          addressCountry: "KE"
+        },
+        deliveryTime: {
+          "@type": "ShippingDeliveryTime",
+          handlingTime: {
+            "@type": "QuantitativeValue",
+            minValue: 0,
+            maxValue: 1,
+            unitCode: "DAY"
+          },
+          transitTime: {
+            "@type": "QuantitativeValue",
+            minValue: 0,
+            maxValue: 2,
+            unitCode: "DAY"
+          }
+        }
+      },
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "KE",
+        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+        merchantReturnDays: 14,
+        returnMethod: "https://schema.org/ReturnInStore",
+        returnFees: "https://schema.org/FreeReturn"
+      }
+    },
+    ...reviewCount > 0 && ratingValue > 0 ? {
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: String(ratingValue),
+        reviewCount: String(reviewCount),
+        ratingCount: String(reviewCount),
+        bestRating: "5",
+        worstRating: "1"
+      }
+    } : {}
+  };
+}
+function buildDynamicSitemapXml(params) {
+  const { origin, products, categories } = params;
+  const activeProducts = products.filter((p) => !p.deletedAt);
+  const today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  const staticRoutes = [
+    { path: "/", priority: "1.0", changefreq: "daily" },
+    { path: "/deals", priority: "0.85", changefreq: "daily" },
+    { path: "/book-viewing", priority: "0.8", changefreq: "weekly" },
+    { path: "/track-shipment", priority: "0.6", changefreq: "weekly" },
+    { path: "/about", priority: "0.7", changefreq: "monthly" },
+    { path: "/contact", priority: "0.7", changefreq: "monthly" },
+    { path: "/faq", priority: "0.7", changefreq: "monthly" },
+    { path: "/warranty", priority: "0.7", changefreq: "monthly" },
+    { path: "/delivery-policy", priority: "0.65", changefreq: "monthly" },
+    { path: "/return-policy", priority: "0.65", changefreq: "monthly" },
+    { path: "/privacy-policy", priority: "0.5", changefreq: "yearly" },
+    { path: "/terms", priority: "0.5", changefreq: "yearly" }
+  ];
+  const activeCategorySet = new Set(
+    activeProducts.map((p) => String(p.category || "").trim()).filter(Boolean)
+  );
+  const matchedActiveCategories = categories.map((c) => c.id).filter((id) => activeCategorySet.has(id));
+  for (const id of activeCategorySet) {
+    if (!matchedActiveCategories.includes(id)) {
+      matchedActiveCategories.push(id);
+    }
+  }
+  const categoryRoutes = [];
+  if (activeProducts.length > 0) {
+    categoryRoutes.push({
+      path: "/category/all",
+      priority: "0.9",
+      changefreq: "daily"
+    });
+  }
+  for (const catId of matchedActiveCategories) {
+    categoryRoutes.push({
+      path: `/category/${encodeURIComponent(catId)}`,
+      priority: "0.85",
+      changefreq: "daily"
+    });
+  }
+  const pageXml = [...staticRoutes, ...categoryRoutes].map(
+    (r) => `  <url>
+    <loc>${escapeXml(`${origin}${r.path}`)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${r.changefreq}</changefreq>
+    <priority>${r.priority}</priority>
+  </url>`
+  ).join("\n");
+  const productXml = activeProducts.map((p) => {
+    const imageEntries = (Array.isArray(p.images) && p.images.length > 0 ? p.images.slice(0, 5) : [void 0]).map(
+      (_, idx) => `    <image:image>
+      <image:loc>${escapeXml(resolveProductImageUrl(p, idx, origin))}</image:loc>
+      <image:title>${escapeXml(p.name)}</image:title>
+    </image:image>`
+    ).join("\n");
+    return `  <url>
+    <loc>${escapeXml(`${origin}/product/${encodeURIComponent(p.id)}`)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+${imageEntries}
+  </url>`;
+  }).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${pageXml}
+${productXml}
+</urlset>
+`;
+}
+function syncRootSitemapFile(params) {
+  const isServerless = Boolean(
+    process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.LAMBDA_TASK_ROOT
+  );
+  if (isServerless) return;
+  try {
+    const xml = buildDynamicSitemapXml({
+      origin: params.origin || "https://techsokoni.com",
+      products: params.products,
+      categories: params.categories
+    });
+    const rootSitemapPath = path2.resolve(process.cwd(), "sitemap.xml");
+    fs2.writeFileSync(rootSitemapPath, xml, "utf-8");
+  } catch {
+  }
+}
+
 // server.ts
 if (!process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME && !process.env.LAMBDA_TASK_ROOT) {
   try {
@@ -1835,7 +1974,7 @@ if (!process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME && !process.env
   }
 }
 var __filename2 = fileURLToPath2(import.meta.url);
-var __dirname2 = path2.dirname(__filename2);
+var __dirname2 = path3.dirname(__filename2);
 var rateLimitStore = /* @__PURE__ */ new Map();
 function createRateLimiter(options) {
   return (req, res, next) => {
@@ -1894,7 +2033,7 @@ app.use((req, _res, next) => {
   const forwardedUrl = req.headers["x-forwarded-url"] || req.headers["x-matched-path"];
   if (forwardedUrl && forwardedUrl.startsWith("/api")) {
     req.url = forwardedUrl;
-  } else if ((process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME) && req.url && !req.url.startsWith("/api") && !req.url.startsWith("/uploads") && !req.url.startsWith("/assets") && !req.url.startsWith("/@")) {
+  } else if ((process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME) && req.url && !req.url.startsWith("/api") && !req.url.startsWith("/uploads") && !req.url.startsWith("/assets") && !req.url.startsWith("/media/") && !req.url.startsWith("/feeds/") && req.url !== "/robots.txt" && req.url !== "/sitemap.xml" && req.url !== "/google-merchant.xml" && req.url !== "/merchant-feed.xml" && !req.url.startsWith("/@")) {
     req.url = "/api" + (req.url.startsWith("/") ? req.url : "/" + req.url);
   }
   next();
@@ -1906,10 +2045,10 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(express.json({ limit: "25mb" }));
-var uploadsDir = path2.resolve(process.cwd(), "uploads");
+var uploadsDir = path3.resolve(process.cwd(), "uploads");
 try {
-  if (!fs2.existsSync(uploadsDir)) {
-    fs2.mkdirSync(uploadsDir, { recursive: true });
+  if (!fs3.existsSync(uploadsDir)) {
+    fs3.mkdirSync(uploadsDir, { recursive: true });
   }
 } catch {
 }
@@ -1942,8 +2081,8 @@ app.post("/api/upload-image", (req, res) => {
       buffer = Buffer.from(image, "base64");
     }
     const filename = `prod-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const filePath = path2.join(uploadsDir, filename);
-    fs2.writeFileSync(filePath, buffer);
+    const filePath = path3.join(uploadsDir, filename);
+    fs3.writeFileSync(filePath, buffer);
     const publicUrl = `/uploads/${filename}`;
     return res.status(201).json({ ok: true, url: publicUrl, filename });
   } catch (err) {
@@ -1953,9 +2092,9 @@ app.post("/api/upload-image", (req, res) => {
 });
 app.get("/api/firebase-config", (_req, res) => {
   try {
-    const configPath = path2.resolve(process.cwd(), "firebase-applet-config.json");
-    if (fs2.existsSync(configPath)) {
-      const raw = fs2.readFileSync(configPath, "utf-8");
+    const configPath = path3.resolve(process.cwd(), "firebase-applet-config.json");
+    if (fs3.existsSync(configPath)) {
+      const raw = fs3.readFileSync(configPath, "utf-8");
       return res.json(JSON.parse(raw));
     }
   } catch {
@@ -1968,27 +2107,263 @@ app.post("/api/firebase-config", requireAdmin, (req, res) => {
     if (!newConfig || !newConfig.projectId || !newConfig.apiKey) {
       return res.status(400).json({ error: "Valid projectId and apiKey are required" });
     }
-    const configPath = path2.resolve(process.cwd(), "firebase-applet-config.json");
-    fs2.writeFileSync(configPath, JSON.stringify(newConfig, null, 2), "utf-8");
+    const configPath = path3.resolve(process.cwd(), "firebase-applet-config.json");
+    fs3.writeFileSync(configPath, JSON.stringify(newConfig, null, 2), "utf-8");
     return res.json({ ok: true, config: newConfig });
   } catch (err) {
     return res.status(500).json({ error: err?.message || "Failed to update config" });
   }
 });
-app.get("/api/db/sync", (req, res) => {
-  const isAdmin = req.headers["x-admin-key"] === "1940";
-  if (isAdmin) {
-    return res.json(getFullAdminData());
+async function getActiveLiveProducts() {
+  const localData = getPublicStorefrontData();
+  const localClean = localData.products.filter((p) => isCleanRealProduct(p) && !p.deletedAt);
+  const firestoreProducts = await fetchLiveProductsFromFirestore();
+  if (firestoreProducts && firestoreProducts.length > 0) {
+    return firestoreProducts.filter((p) => isCleanRealProduct(p) && !p.deletedAt);
   }
-  return res.json(getPublicStorefrontData());
+  return localClean;
+}
+function escapeXml2(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+function getPublicOrigin(req) {
+  const forwardedProto = req.headers["x-forwarded-proto"]?.split(",")[0]?.trim();
+  const forwardedHost = req.headers["x-forwarded-host"]?.split(",")[0]?.trim();
+  const host = forwardedHost || req.get("host") || "techsokoni.com";
+  const isLocal = host.includes("localhost") || host.startsWith("127.0.0.1") || host.startsWith("0.0.0.0");
+  const proto = forwardedProto || (isLocal ? req.protocol || "http" : "https");
+  return `${proto}://${host}`;
+}
+function getImageExtensionFromDataUri2(dataUri) {
+  const match = dataUri.match(/^data:image\/([a-zA-Z0-9.+-]+);base64,/i);
+  const subtype = match?.[1]?.toLowerCase() || "";
+  if (subtype.includes("png")) return "png";
+  if (subtype.includes("webp")) return "webp";
+  if (subtype.includes("gif")) return "gif";
+  return "jpg";
+}
+function resolveProductImageUrl2(product, index, origin) {
+  const img = Array.isArray(product.images) ? product.images[index] : void 0;
+  if (!img || typeof img !== "string") {
+    return `${origin}/tech-sokoni-logo.svg`;
+  }
+  if (img.startsWith("http://") || img.startsWith("https://")) {
+    return img;
+  }
+  if (img.startsWith("/")) {
+    return `${origin}${img}`;
+  }
+  if (img.startsWith("data:image/")) {
+    const ext = getImageExtensionFromDataUri2(img);
+    return `${origin}/media/products/${encodeURIComponent(product.id)}/${index}.${ext}`;
+  }
+  return `${origin}/tech-sokoni-logo.svg`;
+}
+function getGoogleProductCategory(categoryId) {
+  switch (categoryId) {
+    case "laptops":
+      return "Electronics > Computers > Laptops";
+    case "phones":
+      return "Electronics > Communications > Telephony > Mobile Phones";
+    case "desktops":
+      return "Electronics > Computers > Desktop Computers";
+    case "monitors":
+      return "Electronics > Video > Computer Monitors";
+    case "tablets":
+      return "Electronics > Computers > Tablet Computers";
+    case "printers":
+      return "Electronics > Print, Copy, Scan & Fax > Printers, Copiers & Fax Machines";
+    case "networking":
+      return "Electronics > Networking";
+    case "storage":
+      return "Electronics > Computers > Components > Storage Devices";
+    case "gaming":
+      return "Electronics > Video Game Consoles";
+    default:
+      return "Electronics > Computers > Computer Accessories";
+  }
+}
+app.get(
+  ["/media/products/:productId/:imageFile", "/api/media/products/:productId/:imageFile"],
+  async (req, res) => {
+    try {
+      const productId = decodeURIComponent(req.params.productId || "");
+      const imageFile = req.params.imageFile || "0.jpg";
+      const indexMatch = imageFile.match(/^(\d+)/);
+      const index = indexMatch ? Math.max(0, Number(indexMatch[1])) : 0;
+      const products = await getActiveLiveProducts();
+      let product = products.find((p) => p.id === productId);
+      if (!product) {
+        const localAll = getFullAdminData().allProducts;
+        product = localAll.find((p) => p.id === productId);
+      }
+      const rawImage = product?.images?.[index] || product?.images?.[0];
+      if (!rawImage || typeof rawImage !== "string") {
+        return res.status(404).send("Image not found");
+      }
+      if (rawImage.startsWith("http://") || rawImage.startsWith("https://")) {
+        return res.redirect(302, rawImage);
+      }
+      if (rawImage.startsWith("/uploads/")) {
+        const localPath = path3.join(uploadsDir, path3.basename(rawImage));
+        if (fs3.existsSync(localPath)) {
+          res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
+          return res.sendFile(localPath);
+        }
+        return res.redirect(302, rawImage);
+      }
+      const match = rawImage.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/i);
+      if (!match) {
+        return res.status(404).send("Unsupported image format");
+      }
+      const mimeType = match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1];
+      const buffer = Buffer.from(match[2], "base64");
+      res.setHeader("Content-Type", mimeType);
+      res.setHeader("Content-Length", String(buffer.length));
+      res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
+      return res.status(200).send(buffer);
+    } catch (err) {
+      console.error("[Media Endpoint Error]:", err?.message || err);
+      return res.status(500).send("Unable to serve product image");
+    }
+  }
+);
+app.get(
+  [
+    "/feeds/google-merchant.xml",
+    "/google-merchant.xml",
+    "/merchant-feed.xml",
+    "/api/google-merchant-feed.xml"
+  ],
+  async (req, res) => {
+    try {
+      const origin = getPublicOrigin(req);
+      const products = await getActiveLiveProducts();
+      const itemsXml = products.map((p) => {
+        const productUrl = `${origin}/product/${encodeURIComponent(p.id)}`;
+        const primaryImage = resolveProductImageUrl2(p, 0, origin);
+        const extraImages = (Array.isArray(p.images) ? p.images.slice(1, 6) : []).map((_, i) => resolveProductImageUrl2(p, i + 1, origin)).filter((url) => url && url !== primaryImage);
+        const condition = p.condition === "Refurbished" ? "refurbished" : p.condition === "Used" ? "used" : "new";
+        const availability = Number(p.stock) > 0 ? "in_stock" : "out_of_stock";
+        const basePrice = Math.max(0, Math.round(Number(p.price) || 0));
+        const salePrice = p.salePrice && Number(p.salePrice) > 0 && Number(p.salePrice) < basePrice ? Math.round(Number(p.salePrice)) : null;
+        const descriptionText = [
+          p.description || p.shortDescription || p.shortSpec || p.name,
+          p.specs?.processor ? `Processor: ${p.specs.processor}.` : "",
+          p.specs?.ram ? `RAM: ${p.specs.ram}.` : "",
+          p.specs?.storage ? `Storage: ${p.specs.storage}.` : "",
+          p.specs?.warranty ? `Warranty: ${p.specs.warranty}.` : ""
+        ].filter(Boolean).join(" ").slice(0, 4900);
+        return [
+          "    <item>",
+          `      <g:id>${escapeXml2(p.id)}</g:id>`,
+          `      <g:title>${escapeXml2(p.name.slice(0, 150))}</g:title>`,
+          `      <g:description>${escapeXml2(descriptionText)}</g:description>`,
+          `      <g:link>${escapeXml2(productUrl)}</g:link>`,
+          `      <g:image_link>${escapeXml2(primaryImage)}</g:image_link>`,
+          ...extraImages.map(
+            (url) => `      <g:additional_image_link>${escapeXml2(url)}</g:additional_image_link>`
+          ),
+          `      <g:condition>${condition}</g:condition>`,
+          `      <g:availability>${availability}</g:availability>`,
+          `      <g:price>${basePrice} KES</g:price>`,
+          salePrice ? `      <g:sale_price>${salePrice} KES</g:sale_price>` : "",
+          `      <g:brand>${escapeXml2(p.brand || "Tech Sokoni")}</g:brand>`,
+          `      <g:mpn>${escapeXml2(p.sku || p.id)}</g:mpn>`,
+          `      <g:identifier_exists>no</g:identifier_exists>`,
+          `      <g:google_product_category>${escapeXml2(getGoogleProductCategory(p.category))}</g:google_product_category>`,
+          `      <g:product_type>${escapeXml2(p.category || "laptops")}</g:product_type>`,
+          "      <g:shipping>",
+          "        <g:country>KE</g:country>",
+          "        <g:service>Same-Day Nairobi &amp; Nationwide Express</g:service>",
+          "        <g:price>0 KES</g:price>",
+          "      </g:shipping>",
+          "    </item>"
+        ].filter(Boolean).join("\n");
+      }).join("\n");
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
+  <channel>
+    <title>Tech Sokoni Kenya \u2014 Official Electronics &amp; Laptop Catalog</title>
+    <link>${escapeXml2(origin)}</link>
+    <description>Live verified hardware inventory from Tech Sokoni Nairobi CBD Showroom. Instant M-Pesa Checkout &amp; 6-Month Warranty.</description>
+${itemsXml}
+  </channel>
+</rss>`;
+      res.setHeader("Content-Type", "application/xml; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=300, s-maxage=300");
+      return res.status(200).send(xml);
+    } catch (err) {
+      console.error("[Google Merchant Feed Error]:", err?.message || err);
+      return res.status(500).send("Failed to generate product feed");
+    }
+  }
+);
+app.get(["/sitemap.xml", "/api/sitemap.xml"], async (req, res) => {
+  try {
+    const origin = getPublicOrigin(req);
+    const products = await getActiveLiveProducts();
+    const categories = getPublicStorefrontData().categories || [];
+    const xml = buildDynamicSitemapXml({ origin, products, categories });
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=300, s-maxage=300");
+    return res.status(200).send(xml);
+  } catch (err) {
+    console.error("[Sitemap Error]:", err?.message || err);
+    return res.status(500).send("Failed to generate sitemap");
+  }
 });
-app.get("/api/products", (_req, res) => {
-  const data = getPublicStorefrontData();
-  res.json(data.products);
+app.get(["/robots.txt", "/api/robots.txt"], (req, res) => {
+  const origin = getPublicOrigin(req);
+  const txt = `User-agent: *
+Allow: /
+Allow: /media/
+Allow: /feeds/
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Googlebot-Image
+Allow: /
+
+Sitemap: ${origin}/sitemap.xml
+`;
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  return res.status(200).send(txt);
 });
+app.get("/api/db/sync", async (req, res) => {
+  const isAdmin = req.headers["x-admin-key"] === "1940";
+  const liveProducts = await getActiveLiveProducts();
+  if (isAdmin) {
+    const full = getFullAdminData();
+    return res.json({
+      ...full,
+      products: liveProducts
+    });
+  }
+  const pub = getPublicStorefrontData();
+  return res.json({
+    ...pub,
+    products: liveProducts
+  });
+});
+app.get("/api/products", async (_req, res) => {
+  const products = await getActiveLiveProducts();
+  res.json(products);
+});
+function refreshRootSitemapAsync(origin = "https://techsokoni.com") {
+  const categories = getPublicStorefrontData().categories || [];
+  getActiveLiveProducts().then((products) => syncRootSitemapFile({ origin, products, categories })).catch(() => {
+  });
+}
 app.post("/api/products", requireAdmin, (req, res) => {
   try {
     const product = addProduct(req.body);
+    invalidateFirestoreProductsCache();
+    refreshRootSitemapAsync(getPublicOrigin(req));
     res.status(201).json(product);
   } catch (err) {
     res.status(400).json({ error: err?.message || "Failed to add product" });
@@ -1997,7 +2372,9 @@ app.post("/api/products", requireAdmin, (req, res) => {
 app.put("/api/products/:id", requireAdmin, (req, res) => {
   try {
     const updated = updateProduct(req.params.id, req.body);
+    invalidateFirestoreProductsCache();
     if (!updated) return res.status(404).json({ error: "Product not found" });
+    refreshRootSitemapAsync(getPublicOrigin(req));
     res.json(updated);
   } catch (err) {
     res.status(400).json({ error: err?.message || "Failed to update product" });
@@ -2006,12 +2383,16 @@ app.put("/api/products/:id", requireAdmin, (req, res) => {
 app.delete("/api/products/:id", requireAdmin, (req, res) => {
   const permanent = req.query.permanent === "true";
   const success = deleteProduct(req.params.id, permanent);
+  invalidateFirestoreProductsCache();
   if (!success) return res.status(404).json({ error: "Product not found" });
+  refreshRootSitemapAsync(getPublicOrigin(req));
   res.json({ ok: true, message: permanent ? "Permanently deleted" : "Moved to recycle bin" });
 });
 app.post("/api/products/:id/restore", requireAdmin, (req, res) => {
   const restored = restoreProduct(req.params.id);
+  invalidateFirestoreProductsCache();
   if (!restored) return res.status(404).json({ error: "Product not found in recycle bin" });
+  refreshRootSitemapAsync(getPublicOrigin(req));
   res.json(restored);
 });
 app.post("/api/orders", async (req, res) => {
@@ -2890,10 +3271,32 @@ if (!process.env.VERCEL && !process.env.VERCEL_ENV && !process.env.AWS_LAMBDA_FU
       console.error("Failed to initialize Vite development server:", err);
     });
   } else {
-    const distPath = path2.resolve(__dirname2, "dist");
+    const distPath = path3.resolve(__dirname2, "dist");
     app.use(express.static(distPath));
-    app.get("*", (_req, res) => {
-      res.sendFile(path2.join(distPath, "index.html"));
+    app.get("*", async (req, res) => {
+      const indexFile = path3.join(distPath, "index.html");
+      try {
+        if (req.path.startsWith("/product/") && fs3.existsSync(indexFile)) {
+          const prodId = decodeURIComponent(req.path.replace(/^\/product\//, "").split("/")[0] || "");
+          const products = await getActiveLiveProducts();
+          const prod = products.find((p) => p.id === prodId);
+          if (prod) {
+            const origin = getPublicOrigin(req);
+            const productJsonLd = buildProductJsonLd(origin, prod);
+            const safeJson = JSON.stringify(productJsonLd).replace(/</g, "\\u003c");
+            let html = fs3.readFileSync(indexFile, "utf-8");
+            html = html.replace(
+              "</head>",
+              `<script id="tech-sokoni-dynamic-jsonld" type="application/ld+json">${safeJson}</script>
+</head>`
+            );
+            res.setHeader("Content-Type", "text/html; charset=utf-8");
+            return res.status(200).send(html);
+          }
+        }
+      } catch {
+      }
+      res.sendFile(indexFile);
     });
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`Tech Sokoni server running on http://0.0.0.0:${PORT}`);

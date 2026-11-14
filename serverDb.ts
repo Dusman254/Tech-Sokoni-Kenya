@@ -29,6 +29,7 @@ import {
   EmailNotificationLog,
   WarrantyRegistration,
 } from './src/types/store';
+import { isCleanRealProduct } from './serverFirestoreSync';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -177,6 +178,9 @@ export function initServerDatabase(): TechSokoniDatabase {
               v.id !== 'viewing-tsv-2026-0002'
           );
         }
+        if (Array.isArray(parsed.products)) {
+          parsed.products = parsed.products.filter((p) => isCleanRealProduct(p));
+        }
         dbMemory = parsed;
         persistDatabaseSync();
         console.log(
@@ -220,6 +224,7 @@ export function initServerDatabase(): TechSokoniDatabase {
             if (parsed.settings.notifyOnNewBooking === undefined) parsed.settings.notifyOnNewBooking = true;
             if (parsed.settings.notifyOnWarrantyReg === undefined) parsed.settings.notifyOnWarrantyReg = true;
           }
+          parsed.products = parsed.products.filter((p) => isCleanRealProduct(p));
           dbMemory = parsed;
           persistDatabaseSync();
           return dbMemory;

@@ -32,6 +32,7 @@ import {
   ShowroomRailSkeleton,
 } from './components/Skeletons';
 import { BreadcrumbNav } from './components/BreadcrumbNav';
+import { SeoHeadSync } from './components/SeoHeadSync';
 
 const StorefrontRouter: React.FC = () => {
   const { route, isRouteLoading, toastMessage, compareIds } = useStore();
@@ -56,6 +57,7 @@ const StorefrontRouter: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F3EF] text-[#141413]">
+      <SeoHeadSync />
       <Header />
       <BreadcrumbNav />
 

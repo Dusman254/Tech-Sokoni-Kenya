@@ -473,23 +473,66 @@ function normalizeProduct(p: any): Product {
   };
 }
 
+const MOCK_PRODUCT_IDS = new Set([
+  'prod-macbook-pro-16-m3',
+  'prod-dell-xps-15-9530',
+  'prod-hp-elitebook-840-g10',
+  'prod-lenovo-thinkpad-x1-carbon-gen11',
+  'prod-1792490891419-ibu1',
+  'prod-1792510772392-akqa',
+  'test-cross-browser-phone-prod-1',
+  'connectivity-probe',
+]);
+
+const MOCK_ORDER_IDS = new Set([
+  'ord-1793374569543-ytvn',
+  'ord-1792510778081-1dzp',
+  'ord-1792490900805-7vcf',
+]);
+
+function isCleanRealProduct(p: Partial<Product> & { test?: boolean }): boolean {
+  if (!p || !p.id || !p.name) return false;
+  if (p.test === true) return false;
+  if (MOCK_PRODUCT_IDS.has(p.id)) return false;
+  if (typeof p.name === 'string' && p.name.includes('(Test Sync)')) return false;
+  return true;
+}
+
+function isCleanRealOrder(o: Partial<Order>): boolean {
+  if (!o || !o.id) return false;
+  if (MOCK_ORDER_IDS.has(o.id)) return false;
+  const email = (o.customerEmail || '').toLowerCase();
+  if (
+    email === 'wanjiku@example.com' ||
+    email === 'alice.otieno@techsokoni.co.ke' ||
+    email === 'grace.wanjiku@test.co.ke' ||
+    email === 'verify@example.com'
+  ) {
+    return false;
+  }
+  return true;
+}
+
 const INITIAL_WARRANTIES: WarrantyRegistration[] = [];
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  // All products including soft-deleted ones (purging any older than 30 days on boot)
+  // All products including soft-deleted ones (purging any older than 30 days or legacy mock items on boot)
   const [allProducts, setAllProducts] = useState<Product[]>(() => {
     const loaded = loadFromStorage<Product[]>(
       STORAGE_KEYS.ALL_PRODUCTS,
       INITIAL_PRODUCTS
     );
     const now = Date.now();
-    return loaded.map(normalizeProduct).filter((p) => {
-      if (!p.deletedAt) return true;
-      const deletedTime = new Date(p.deletedAt).getTime();
-      return now - deletedTime < THIRTY_DAYS_MS;
-    });
+    return loaded
+      .filter((p) => isCleanRealProduct(p))
+      .map(normalizeProduct)
+      .filter((p) => {
+        if (!p.deletedAt) return true;
+        const deletedTime = new Date(p.deletedAt).getTime();
+        return now - deletedTime < THIRTY_DAYS_MS;
+      });
   });
 
   const [categories, setCategories] = useState<CategoryInfo[]>(() =>
@@ -706,43 +749,29 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!data) return;
 
       if (adminMode && Array.isArray(data.allProducts) && data.allProducts.length > 0) {
-        setAllProducts((prev) => {
-          const map = new Map<string, Product>();
-          data.allProducts.forEach((p: any) => {
-            const norm = normalizeProduct(p);
-            map.set(norm.id, norm);
-          });
-          // Preserve live Firestore state and in-memory additions
-          prev.forEach((p) => {
-            map.set(p.id, p);
-          });
-          const merged = Array.from(map.values());
+        const cleanRemote = data.allProducts
+          .filter((p: any) => isCleanRealProduct(p))
+          .map(normalizeProduct);
+        if (cleanRemote.length > 0) {
+          setAllProducts(cleanRemote);
           try {
-            localStorage.setItem(STORAGE_KEYS.ALL_PRODUCTS, JSON.stringify(merged));
+            localStorage.setItem(STORAGE_KEYS.ALL_PRODUCTS, JSON.stringify(cleanRemote));
           } catch {}
-          return merged;
-        });
+        }
       } else if (Array.isArray(data.products) && data.products.length > 0) {
-        setAllProducts((prev) => {
-          const map = new Map<string, Product>();
-          data.products.forEach((p: any) => {
-            const norm = normalizeProduct(p);
-            map.set(norm.id, norm);
-          });
-          // Preserve live Firestore state and in-memory additions
-          prev.forEach((p) => {
-            map.set(p.id, p);
-          });
-          const merged = Array.from(map.values());
+        const cleanRemote = data.products
+          .filter((p: any) => isCleanRealProduct(p))
+          .map(normalizeProduct);
+        if (cleanRemote.length > 0) {
+          setAllProducts(cleanRemote);
           try {
-            localStorage.setItem(STORAGE_KEYS.ALL_PRODUCTS, JSON.stringify(merged));
+            localStorage.setItem(STORAGE_KEYS.ALL_PRODUCTS, JSON.stringify(cleanRemote));
           } catch {}
-          return merged;
-        });
+        }
       }
 
       if (adminMode && Array.isArray(data.orders)) {
-        setOrders(data.orders);
+        setOrders(data.orders.filter(isCleanRealOrder));
       }
       if (adminMode && Array.isArray(data.viewingAppointments)) {
         setViewingAppointments(data.viewingAppointments);
@@ -856,24 +885,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
           collection(db, 'products'),
           (snap) => {
             if (!snap.empty) {
-              const remoteProducts = snap.docs.map((d) =>
-                normalizeProduct({ ...d.data(), id: d.id })
-              );
               const now = Date.now();
-              setAllProducts((prev) => {
-                const map = new Map<string, Product>();
-                prev.forEach((p) => map.set(p.id, p));
-                remoteProducts.forEach((p) => map.set(p.id, p));
-                const merged = Array.from(map.values()).filter((p) => {
+              const remoteProducts = snap.docs
+                .map((d) => ({ ...d.data(), id: d.id } as Product & { test?: boolean }))
+                .filter((p) => isCleanRealProduct(p))
+                .map(normalizeProduct)
+                .filter((p) => {
                   if (!p.deletedAt) return true;
                   const deletedTime = new Date(p.deletedAt).getTime();
                   return now - deletedTime < THIRTY_DAYS_MS;
                 });
-                try {
-                  localStorage.setItem(STORAGE_KEYS.ALL_PRODUCTS, JSON.stringify(merged));
-                } catch {}
-                return merged;
-              });
+              setAllProducts(remoteProducts);
+              try {
+                localStorage.setItem(STORAGE_KEYS.ALL_PRODUCTS, JSON.stringify(remoteProducts));
+              } catch {}
             }
           },
           (err) => {
@@ -884,16 +909,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         unsubOrders = onSnapshot(
           collection(db, 'orders'),
           (snap) => {
-            if (!snap.empty) {
-              const remoteOrders = snap.docs
-                .map((d) => ({ ...d.data(), id: d.id } as Order))
-                .sort(
-                  (a, b) =>
-                    new Date(b.createdAt).getTime() -
-                    new Date(a.createdAt).getTime()
-                );
-              setOrders(remoteOrders);
-            }
+            const remoteOrders = snap.docs
+              .map((d) => ({ ...d.data(), id: d.id } as Order))
+              .filter((o) => isCleanRealOrder(o))
+              .sort(
+                (a, b) =>
+                  new Date(b.createdAt).getTime() -
+                  new Date(a.createdAt).getTime()
+              );
+            setOrders(remoteOrders);
+            try {
+              localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(remoteOrders));
+            } catch {}
           },
           (err) => {
             handleFirestoreError(err, OperationType.LIST, 'orders', false);
@@ -903,16 +930,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
         unsubMpesa = onSnapshot(
           collection(db, 'mpesa_transactions'),
           (snap) => {
-            if (!snap.empty) {
-              const remoteTx = snap.docs
-                .map((d) => ({ ...d.data(), id: d.id } as MpesaTransaction))
-                .sort(
-                  (a, b) =>
-                    new Date(b.createdAt).getTime() -
-                    new Date(a.createdAt).getTime()
-                );
-              setMpesaTransactions(remoteTx);
-            }
+            const remoteTx = snap.docs
+              .map((d) => ({ ...d.data(), id: d.id } as MpesaTransaction))
+              .filter(
+                (tx) =>
+                  tx.id !== 'tx-1793374569543-7cwc' &&
+                  tx.orderNumber !== 'TS-2026-1003'
+              )
+              .sort(
+                (a, b) =>
+                  new Date(b.createdAt).getTime() -
+                  new Date(a.createdAt).getTime()
+              );
+            setMpesaTransactions(remoteTx);
           },
           (err) => {
             handleFirestoreError(
@@ -3101,6 +3131,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const clearAllMockOrdersAndBookings = async (): Promise<void> => {
+    const ordersToPurge = [...orders];
+    const apptsToPurge = [...viewingAppointments];
     setOrders([]);
     setMpesaTransactions([]);
     setViewingAppointments([]);
@@ -3109,6 +3141,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({
       localStorage.setItem('tech_sokoni_mpesa_txs', JSON.stringify([]));
       localStorage.setItem('tech_sokoni_viewing_appointments', JSON.stringify([]));
     } catch {}
+
+    // Permanently remove cleared orders & mock IDs from Firestore as well so they never return on refresh
+    for (const o of ordersToPurge) {
+      deleteOrderFromFirestore(o.id).catch(() => {});
+    }
+    for (const mockId of MOCK_ORDER_IDS) {
+      deleteOrderFromFirestore(mockId).catch(() => {});
+    }
+    for (const a of apptsToPurge) {
+      deleteViewingAppointmentFromFirestore(a.id).catch(() => {});
+    }
 
     try {
       const res = await fetch('/api/admin/clear-mock-data', {

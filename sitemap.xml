@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://techsokoni.com/</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/deals</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/book-viewing</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/track-shipment</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/about</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/contact</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/faq</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/warranty</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/delivery-policy</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.65</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/return-policy</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.65</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/privacy-policy</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/terms</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/category/all</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/category/laptops</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1792696666855</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1792696666855/0.jpg</image:loc>
+      <image:title>Apple MacBook Pro 16&quot; (M1 Pro, 18GB, 512GB)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1792696666855/1.jpg</image:loc>
+      <image:title>Apple MacBook Pro 16&quot; (M1 Pro, 18GB, 512GB)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1792696666855/2.jpg</image:loc>
+      <image:title>Apple MacBook Pro 16&quot; (M1 Pro, 18GB, 512GB)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1792696666855/3.jpg</image:loc>
+      <image:title>Apple MacBook Pro 16&quot; (M1 Pro, 18GB, 512GB)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1792696666855/4.jpg</image:loc>
+      <image:title>Apple MacBook Pro 16&quot; (M1 Pro, 18GB, 512GB)</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1792855060118</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1792855060118/0.jpg</image:loc>
+      <image:title>Microsoft Surface Laptop Go</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1792855060118/1.jpg</image:loc>
+      <image:title>Microsoft Surface Laptop Go</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1792855060118/2.jpg</image:loc>
+      <image:title>Microsoft Surface Laptop Go</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1792855060118/3.jpg</image:loc>
+      <image:title>Microsoft Surface Laptop Go</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1792855060118/4.jpg</image:loc>
+      <image:title>Microsoft Surface Laptop Go</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1793108817521</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793108817521/0.jpg</image:loc>
+      <image:title>HP Elitebook 845 G8</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793108817521/1.jpg</image:loc>
+      <image:title>HP Elitebook 845 G8</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793108817521/2.jpg</image:loc>
+      <image:title>HP Elitebook 845 G8</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793108817521/3.jpg</image:loc>
+      <image:title>HP Elitebook 845 G8</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793108817521/4.jpg</image:loc>
+      <image:title>HP Elitebook 845 G8</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1793111013355</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793111013355/0.jpg</image:loc>
+      <image:title>HP ProBook 440 G8</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793111013355/1.jpg</image:loc>
+      <image:title>HP ProBook 440 G8</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793111013355/2.jpg</image:loc>
+      <image:title>HP ProBook 440 G8</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793111013355/3.jpg</image:loc>
+      <image:title>HP ProBook 440 G8</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793111013355/4.jpg</image:loc>
+      <image:title>HP ProBook 440 G8</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1793112383951</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793112383951/0.jpg</image:loc>
+      <image:title>Lenovo ThinkPad T14 Gen 1</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793112383951/1.jpg</image:loc>
+      <image:title>Lenovo ThinkPad T14 Gen 1</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793112383951/2.jpg</image:loc>
+      <image:title>Lenovo ThinkPad T14 Gen 1</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793112383951/3.jpg</image:loc>
+      <image:title>Lenovo ThinkPad T14 Gen 1</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793112383951/4.jpg</image:loc>
+      <image:title>Lenovo ThinkPad T14 Gen 1</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1793112695905</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793112695905/0.jpg</image:loc>
+      <image:title>Dell Latitude 5320</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793112695905/1.jpg</image:loc>
+      <image:title>Dell Latitude 5320</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793112695905/2.jpg</image:loc>
+      <image:title>Dell Latitude 5320</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793112695905/3.jpg</image:loc>
+      <image:title>Dell Latitude 5320</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793112695905/4.jpg</image:loc>
+      <image:title>Dell Latitude 5320</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1793113140388</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793113140388/0.jpg</image:loc>
+      <image:title>Lenovo Thinkpad T490</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793113140388/1.jpg</image:loc>
+      <image:title>Lenovo Thinkpad T490</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793113140388/2.jpg</image:loc>
+      <image:title>Lenovo Thinkpad T490</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793113140388/3.jpg</image:loc>
+      <image:title>Lenovo Thinkpad T490</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793113140388/4.jpg</image:loc>
+      <image:title>Lenovo Thinkpad T490</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1793113642119</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793113642119/0.jpg</image:loc>
+      <image:title>Dell XPS  7390</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793113642119/1.jpg</image:loc>
+      <image:title>Dell XPS  7390</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793113642119/2.jpg</image:loc>
+      <image:title>Dell XPS  7390</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793113642119/3.jpg</image:loc>
+      <image:title>Dell XPS  7390</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793113642119/4.jpg</image:loc>
+      <image:title>Dell XPS  7390</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1793120096527</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793120096527/0.jpg</image:loc>
+      <image:title>💻 Dell Latitude 5300 2-in-1 X360</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793120096527/1.jpg</image:loc>
+      <image:title>💻 Dell Latitude 5300 2-in-1 X360</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793120096527/2.jpg</image:loc>
+      <image:title>💻 Dell Latitude 5300 2-in-1 X360</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793120096527/3.jpg</image:loc>
+      <image:title>💻 Dell Latitude 5300 2-in-1 X360</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793120096527/4.jpg</image:loc>
+      <image:title>💻 Dell Latitude 5300 2-in-1 X360</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1793368791172</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793368791172/0.jpg</image:loc>
+      <image:title>HP EliteBook 830 G7</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793368791172/1.jpg</image:loc>
+      <image:title>HP EliteBook 830 G7</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793368791172/2.jpg</image:loc>
+      <image:title>HP EliteBook 830 G7</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793368791172/3.jpg</image:loc>
+      <image:title>HP EliteBook 830 G7</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1793369722070</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793369722070/0.jpg</image:loc>
+      <image:title>HP ProBook 430 G7</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793369722070/1.jpg</image:loc>
+      <image:title>HP ProBook 430 G7</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793369722070/2.jpg</image:loc>
+      <image:title>HP ProBook 430 G7</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793369722070/3.jpg</image:loc>
+      <image:title>HP ProBook 430 G7</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://techsokoni.com/product/prod-1793369883575</loc>
+    <lastmod>2026-11-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793369883575/0.jpg</image:loc>
+      <image:title>HP Elitebook 830 G5</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793369883575/1.jpg</image:loc>
+      <image:title>HP Elitebook 830 G5</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793369883575/2.jpg</image:loc>
+      <image:title>HP Elitebook 830 G5</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://techsokoni.com/media/products/prod-1793369883575/3.jpg</image:loc>
+      <image:title>HP Elitebook 830 G5</image:title>
+    </image:image>
+  </url>
+</urlset>

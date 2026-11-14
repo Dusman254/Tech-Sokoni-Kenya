@@ -56,6 +56,17 @@ import {
   testSmtpConnection,
   formatSmtpError,
 } from './serverNotificationService';
+import {
+  fetchLiveProductsFromFirestore,
+  invalidateFirestoreProductsCache,
+  isCleanRealProduct,
+} from './serverFirestoreSync';
+import {
+  buildDynamicSitemapXml,
+  syncRootSitemapFile,
+  buildProductJsonLd,
+} from './serverSitemap';
+import { Product } from './src/types/store';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -166,6 +177,12 @@ app.use((req, _res, next) => {
     !req.url.startsWith('/api') &&
     !req.url.startsWith('/uploads') &&
     !req.url.startsWith('/assets') &&
+    !req.url.startsWith('/media/') &&
+    !req.url.startsWith('/feeds/') &&
+    req.url !== '/robots.txt' &&
+    req.url !== '/sitemap.xml' &&
+    req.url !== '/google-merchant.xml' &&
+    req.url !== '/merchant-feed.xml' &&
     !req.url.startsWith('/@')
   ) {
     req.url = '/api' + (req.url.startsWith('/') ? req.url : '/' + req.url);
@@ -266,24 +283,312 @@ initServerDatabase();
     }
   });
 
-  // 1. Data synchronization endpoint across all devices and browsers
-  app.get('/api/db/sync', (req, res) => {
-    const isAdmin = req.headers['x-admin-key'] === '1940';
-    if (isAdmin) {
-      return res.json(getFullAdminData());
+  // Helper: Merge live Firestore products with clean local inventory
+  async function getActiveLiveProducts(): Promise<Product[]> {
+    const localData = getPublicStorefrontData();
+    const localClean = localData.products.filter((p) => isCleanRealProduct(p) && !p.deletedAt);
+    const firestoreProducts = await fetchLiveProductsFromFirestore();
+    if (firestoreProducts && firestoreProducts.length > 0) {
+      return firestoreProducts.filter((p) => isCleanRealProduct(p) && !p.deletedAt);
     }
-    return res.json(getPublicStorefrontData());
+    return localClean;
+  }
+
+  function escapeXml(value: unknown): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
+  function getPublicOrigin(req: Request): string {
+    const forwardedProto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim();
+    const forwardedHost = (req.headers['x-forwarded-host'] as string)?.split(',')[0]?.trim();
+    const host = forwardedHost || req.get('host') || 'techsokoni.com';
+    const isLocal = host.includes('localhost') || host.startsWith('127.0.0.1') || host.startsWith('0.0.0.0');
+    const proto = forwardedProto || (isLocal ? req.protocol || 'http' : 'https');
+    return `${proto}://${host}`;
+  }
+
+  function getImageExtensionFromDataUri(dataUri: string): string {
+    const match = dataUri.match(/^data:image\/([a-zA-Z0-9.+-]+);base64,/i);
+    const subtype = match?.[1]?.toLowerCase() || '';
+    if (subtype.includes('png')) return 'png';
+    if (subtype.includes('webp')) return 'webp';
+    if (subtype.includes('gif')) return 'gif';
+    return 'jpg';
+  }
+
+  function resolveProductImageUrl(product: Product, index: number, origin: string): string {
+    const img = Array.isArray(product.images) ? product.images[index] : undefined;
+    if (!img || typeof img !== 'string') {
+      return `${origin}/tech-sokoni-logo.svg`;
+    }
+    if (img.startsWith('http://') || img.startsWith('https://')) {
+      return img;
+    }
+    if (img.startsWith('/')) {
+      return `${origin}${img}`;
+    }
+    if (img.startsWith('data:image/')) {
+      const ext = getImageExtensionFromDataUri(img);
+      return `${origin}/media/products/${encodeURIComponent(product.id)}/${index}.${ext}`;
+    }
+    return `${origin}/tech-sokoni-logo.svg`;
+  }
+
+  function getGoogleProductCategory(categoryId: string): string {
+    switch (categoryId) {
+      case 'laptops':
+        return 'Electronics > Computers > Laptops';
+      case 'phones':
+        return 'Electronics > Communications > Telephony > Mobile Phones';
+      case 'desktops':
+        return 'Electronics > Computers > Desktop Computers';
+      case 'monitors':
+        return 'Electronics > Video > Computer Monitors';
+      case 'tablets':
+        return 'Electronics > Computers > Tablet Computers';
+      case 'printers':
+        return 'Electronics > Print, Copy, Scan & Fax > Printers, Copiers & Fax Machines';
+      case 'networking':
+        return 'Electronics > Networking';
+      case 'storage':
+        return 'Electronics > Computers > Components > Storage Devices';
+      case 'gaming':
+        return 'Electronics > Video Game Consoles';
+      default:
+        return 'Electronics > Computers > Computer Accessories';
+    }
+  }
+
+  // 0a. Crawlable HTTPS Image Endpoint for Product Base64 / Media Assets (Google Merchant & Search Console)
+  app.get(
+    ['/media/products/:productId/:imageFile', '/api/media/products/:productId/:imageFile'],
+    async (req: Request, res: Response) => {
+      try {
+        const productId = decodeURIComponent(req.params.productId || '');
+        const imageFile = req.params.imageFile || '0.jpg';
+        const indexMatch = imageFile.match(/^(\d+)/);
+        const index = indexMatch ? Math.max(0, Number(indexMatch[1])) : 0;
+
+        const products = await getActiveLiveProducts();
+        let product = products.find((p) => p.id === productId);
+        if (!product) {
+          const localAll = getFullAdminData().allProducts;
+          product = localAll.find((p) => p.id === productId);
+        }
+
+        const rawImage = product?.images?.[index] || product?.images?.[0];
+        if (!rawImage || typeof rawImage !== 'string') {
+          return res.status(404).send('Image not found');
+        }
+
+        if (rawImage.startsWith('http://') || rawImage.startsWith('https://')) {
+          return res.redirect(302, rawImage);
+        }
+
+        if (rawImage.startsWith('/uploads/')) {
+          const localPath = path.join(uploadsDir, path.basename(rawImage));
+          if (fs.existsSync(localPath)) {
+            res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+            return res.sendFile(localPath);
+          }
+          return res.redirect(302, rawImage);
+        }
+
+        const match = rawImage.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/i);
+        if (!match) {
+          return res.status(404).send('Unsupported image format');
+        }
+
+        const mimeType = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1];
+        const buffer = Buffer.from(match[2], 'base64');
+
+        res.setHeader('Content-Type', mimeType);
+        res.setHeader('Content-Length', String(buffer.length));
+        res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+        return res.status(200).send(buffer);
+      } catch (err: any) {
+        console.error('[Media Endpoint Error]:', err?.message || err);
+        return res.status(500).send('Unable to serve product image');
+      }
+    }
+  );
+
+  // 0b. Google Merchant Center Live Product XML Feed (RSS 2.0 + Google Shopping Namespace)
+  app.get(
+    [
+      '/feeds/google-merchant.xml',
+      '/google-merchant.xml',
+      '/merchant-feed.xml',
+      '/api/google-merchant-feed.xml',
+    ],
+    async (req: Request, res: Response) => {
+      try {
+        const origin = getPublicOrigin(req);
+        const products = await getActiveLiveProducts();
+
+        const itemsXml = products
+          .map((p) => {
+            const productUrl = `${origin}/product/${encodeURIComponent(p.id)}`;
+            const primaryImage = resolveProductImageUrl(p, 0, origin);
+            const extraImages = (Array.isArray(p.images) ? p.images.slice(1, 6) : [])
+              .map((_, i) => resolveProductImageUrl(p, i + 1, origin))
+              .filter((url) => url && url !== primaryImage);
+
+            const condition =
+              p.condition === 'Refurbished'
+                ? 'refurbished'
+                : p.condition === 'Used'
+                ? 'used'
+                : 'new';
+            const availability = Number(p.stock) > 0 ? 'in_stock' : 'out_of_stock';
+            const basePrice = Math.max(0, Math.round(Number(p.price) || 0));
+            const salePrice =
+              p.salePrice && Number(p.salePrice) > 0 && Number(p.salePrice) < basePrice
+                ? Math.round(Number(p.salePrice))
+                : null;
+            const descriptionText = [
+              p.description || p.shortDescription || p.shortSpec || p.name,
+              p.specs?.processor ? `Processor: ${p.specs.processor}.` : '',
+              p.specs?.ram ? `RAM: ${p.specs.ram}.` : '',
+              p.specs?.storage ? `Storage: ${p.specs.storage}.` : '',
+              p.specs?.warranty ? `Warranty: ${p.specs.warranty}.` : '',
+            ]
+              .filter(Boolean)
+              .join(' ')
+              .slice(0, 4900);
+
+            return [
+              '    <item>',
+              `      <g:id>${escapeXml(p.id)}</g:id>`,
+              `      <g:title>${escapeXml(p.name.slice(0, 150))}</g:title>`,
+              `      <g:description>${escapeXml(descriptionText)}</g:description>`,
+              `      <g:link>${escapeXml(productUrl)}</g:link>`,
+              `      <g:image_link>${escapeXml(primaryImage)}</g:image_link>`,
+              ...extraImages.map(
+                (url) => `      <g:additional_image_link>${escapeXml(url)}</g:additional_image_link>`
+              ),
+              `      <g:condition>${condition}</g:condition>`,
+              `      <g:availability>${availability}</g:availability>`,
+              `      <g:price>${basePrice} KES</g:price>`,
+              salePrice ? `      <g:sale_price>${salePrice} KES</g:sale_price>` : '',
+              `      <g:brand>${escapeXml(p.brand || 'Tech Sokoni')}</g:brand>`,
+              `      <g:mpn>${escapeXml(p.sku || p.id)}</g:mpn>`,
+              `      <g:identifier_exists>no</g:identifier_exists>`,
+              `      <g:google_product_category>${escapeXml(getGoogleProductCategory(p.category))}</g:google_product_category>`,
+              `      <g:product_type>${escapeXml(p.category || 'laptops')}</g:product_type>`,
+              '      <g:shipping>',
+              '        <g:country>KE</g:country>',
+              '        <g:service>Same-Day Nairobi &amp; Nationwide Express</g:service>',
+              '        <g:price>0 KES</g:price>',
+              '      </g:shipping>',
+              '    </item>',
+            ]
+              .filter(Boolean)
+              .join('\n');
+          })
+          .join('\n');
+
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
+  <channel>
+    <title>Tech Sokoni Kenya — Official Electronics &amp; Laptop Catalog</title>
+    <link>${escapeXml(origin)}</link>
+    <description>Live verified hardware inventory from Tech Sokoni Nairobi CBD Showroom. Instant M-Pesa Checkout &amp; 6-Month Warranty.</description>
+${itemsXml}
+  </channel>
+</rss>`;
+
+        res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+        return res.status(200).send(xml);
+      } catch (err: any) {
+        console.error('[Google Merchant Feed Error]:', err?.message || err);
+        return res.status(500).send('Failed to generate product feed');
+      }
+    }
+  );
+
+  // 0c. Dynamic XML Sitemap for Google Search Console (indexes active product categories & individual products)
+  app.get(['/sitemap.xml', '/api/sitemap.xml'], async (req: Request, res: Response) => {
+    try {
+      const origin = getPublicOrigin(req);
+      const products = await getActiveLiveProducts();
+      const categories = getPublicStorefrontData().categories || [];
+      const xml = buildDynamicSitemapXml({ origin, products, categories });
+
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+      return res.status(200).send(xml);
+    } catch (err: any) {
+      console.error('[Sitemap Error]:', err?.message || err);
+      return res.status(500).send('Failed to generate sitemap');
+    }
+  });
+
+  // 0d. Robots.txt for Google Search Console & Googlebot-Image
+  app.get(['/robots.txt', '/api/robots.txt'], (req: Request, res: Response) => {
+    const origin = getPublicOrigin(req);
+    const txt = `User-agent: *
+Allow: /
+Allow: /media/
+Allow: /feeds/
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Googlebot-Image
+Allow: /
+
+Sitemap: ${origin}/sitemap.xml
+`;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.status(200).send(txt);
+  });
+
+  // 1. Data synchronization endpoint across all devices and browsers
+  app.get('/api/db/sync', async (req, res) => {
+    const isAdmin = req.headers['x-admin-key'] === '1940';
+    const liveProducts = await getActiveLiveProducts();
+    if (isAdmin) {
+      const full = getFullAdminData();
+      return res.json({
+        ...full,
+        products: liveProducts,
+      });
+    }
+    const pub = getPublicStorefrontData();
+    return res.json({
+      ...pub,
+      products: liveProducts,
+    });
   });
 
   // 2. Product Management (Admin-Protected, Synchronized Permanently)
-  app.get('/api/products', (_req, res) => {
-    const data = getPublicStorefrontData();
-    res.json(data.products);
+  app.get('/api/products', async (_req, res) => {
+    const products = await getActiveLiveProducts();
+    res.json(products);
   });
+
+  function refreshRootSitemapAsync(origin = 'https://techsokoni.com') {
+    const categories = getPublicStorefrontData().categories || [];
+    getActiveLiveProducts()
+      .then((products) => syncRootSitemapFile({ origin, products, categories }))
+      .catch(() => {});
+  }
 
   app.post('/api/products', requireAdmin, (req, res) => {
     try {
       const product = addProduct(req.body);
+      invalidateFirestoreProductsCache();
+      refreshRootSitemapAsync(getPublicOrigin(req));
       res.status(201).json(product);
     } catch (err: any) {
       res.status(400).json({ error: err?.message || 'Failed to add product' });
@@ -293,7 +598,9 @@ initServerDatabase();
   app.put('/api/products/:id', requireAdmin, (req, res) => {
     try {
       const updated = updateProduct(req.params.id, req.body);
+      invalidateFirestoreProductsCache();
       if (!updated) return res.status(404).json({ error: 'Product not found' });
+      refreshRootSitemapAsync(getPublicOrigin(req));
       res.json(updated);
     } catch (err: any) {
       res.status(400).json({ error: err?.message || 'Failed to update product' });
@@ -303,13 +610,17 @@ initServerDatabase();
   app.delete('/api/products/:id', requireAdmin, (req, res) => {
     const permanent = req.query.permanent === 'true';
     const success = deleteProduct(req.params.id, permanent);
+    invalidateFirestoreProductsCache();
     if (!success) return res.status(404).json({ error: 'Product not found' });
+    refreshRootSitemapAsync(getPublicOrigin(req));
     res.json({ ok: true, message: permanent ? 'Permanently deleted' : 'Moved to recycle bin' });
   });
 
   app.post('/api/products/:id/restore', requireAdmin, (req, res) => {
     const restored = restoreProduct(req.params.id);
+    invalidateFirestoreProductsCache();
     if (!restored) return res.status(404).json({ error: 'Product not found in recycle bin' });
+    refreshRootSitemapAsync(getPublicOrigin(req));
     res.json(restored);
   });
 
@@ -1391,8 +1702,28 @@ if (!process.env.VERCEL && !process.env.VERCEL_ENV && !process.env.AWS_LAMBDA_FU
   } else {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    app.get('*', async (req, res) => {
+      const indexFile = path.join(distPath, 'index.html');
+      try {
+        if (req.path.startsWith('/product/') && fs.existsSync(indexFile)) {
+          const prodId = decodeURIComponent(req.path.replace(/^\/product\//, '').split('/')[0] || '');
+          const products = await getActiveLiveProducts();
+          const prod = products.find((p) => p.id === prodId);
+          if (prod) {
+            const origin = getPublicOrigin(req);
+            const productJsonLd = buildProductJsonLd(origin, prod);
+            const safeJson = JSON.stringify(productJsonLd).replace(/</g, '\\u003c');
+            let html = fs.readFileSync(indexFile, 'utf-8');
+            html = html.replace(
+              '</head>',
+              `<script id="tech-sokoni-dynamic-jsonld" type="application/ld+json">${safeJson}</script>\n</head>`
+            );
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            return res.status(200).send(html);
+          }
+        }
+      } catch {}
+      res.sendFile(indexFile);
     });
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`Tech Sokoni server running on http://0.0.0.0:${PORT}`);

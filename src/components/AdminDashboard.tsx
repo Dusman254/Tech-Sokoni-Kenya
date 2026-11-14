@@ -2944,6 +2944,58 @@ export const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
+            <div className="pt-4 border-t border-[#141413]/10 space-y-3">
+              <div>
+                <h3 className="text-sm font-semibold text-[#141413]">
+                  Google Merchant Center &amp; Search Console Indexing URLs
+                </h3>
+                <p className="text-xs text-[#6E6D68] mt-1">
+                  Paste these live endpoints directly into Google Merchant Center (Scheduled Fetch) and Google Search Console (Sitemaps). Every product added in Admin updates these feeds automatically with real HTTPS product images.
+                </p>
+              </div>
+              <div className="space-y-2.5 bg-[#EAE9E4]/60 border border-[#141413]/15 p-4">
+                {[
+                  {
+                    label: 'Google Merchant Center XML Product Feed',
+                    url: `${window.location.origin}/feeds/google-merchant.xml`,
+                  },
+                  {
+                    label: 'Google Search Console XML Sitemap',
+                    url: `${window.location.origin}/sitemap.xml`,
+                  },
+                  {
+                    label: 'Crawler Directives (robots.txt)',
+                    url: `${window.location.origin}/robots.txt`,
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#F4F3EF] border border-[#141413]/10 px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-mono-num uppercase tracking-wider text-[#6E6D68]">
+                        {item.label}
+                      </p>
+                      <p className="text-xs font-mono-num text-[#141413] truncate">
+                        {item.url}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(item.url);
+                        showToast(`Copied ${item.label}`);
+                      }}
+                      className="px-3 py-1.5 bg-[#141413] text-[#F4F3EF] text-[10px] font-mono-num uppercase tracking-wider hover:bg-[#2B2B28] shrink-0 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>Copy URL</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <div className="pt-4 border-t border-[#141413]/10">
               <h3 className="text-sm font-semibold text-[#141413] flex items-center gap-2">
                 <Trash2 className="w-4 h-4 text-red-600" />
@@ -2951,7 +3003,7 @@ export const AdminDashboard: React.FC = () => {
               </h3>
               <p className="text-xs text-[#6E6D68] mt-1">
                 Purges all demo orders, test M-Pesa SMS transactions, and mock showroom bookings from the database.
-                <strong className="text-[#141413] ml-1">All 7 live inventory products will be strictly preserved.</strong>
+                <strong className="text-[#141413] ml-1">All {products.length} live inventory products will be strictly preserved.</strong>
               </p>
               <button
                 type="button"
