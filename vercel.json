@@ -28,6 +28,10 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/feeds",
+      "destination": "/api/index.js"
+    },
+    {
       "source": "/feeds/(.*)",
       "destination": "/api/index.js"
     },

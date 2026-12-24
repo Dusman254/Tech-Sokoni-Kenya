@@ -66,6 +66,15 @@ import {
   syncRootSitemapFile,
   buildProductJsonLd,
 } from './serverSitemap';
+import {
+  buildChatGptFeedRows,
+  serializeChatGptJsonl,
+  serializeChatGptCsv,
+  serializeChatGptTsv,
+  gzipUtf8,
+  getFeedDirectoryEntries,
+  buildFeedsIndexHtml,
+} from './serverChatGptFeed';
 import { Product } from './src/types/store';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -178,6 +187,7 @@ app.use((req, _res, next) => {
     !req.url.startsWith('/uploads') &&
     !req.url.startsWith('/assets') &&
     !req.url.startsWith('/media/') &&
+    req.url !== '/feeds' &&
     !req.url.startsWith('/feeds/') &&
     req.url !== '/robots.txt' &&
     req.url !== '/sitemap.xml' &&
@@ -529,6 +539,120 @@ ${itemsXml}
     }
   );
 
+  // 0b2. Live Feed Directory (/feeds) & ChatGPT / OpenAI Product Feed Endpoints
+  app.get(['/feeds', '/feeds/', '/api/feeds'], async (req: Request, res: Response) => {
+    try {
+      const origin = getPublicOrigin(req);
+      const products = await getActiveLiveProducts();
+      const wantsJson =
+        String(req.headers.accept || '').includes('application/json') &&
+        !String(req.headers.accept || '').includes('text/html');
+      if (wantsJson) {
+        return res.status(200).json({
+          productCount: products.length,
+          recommendedForChatGpt: `${origin.replace(/\/+$/, '')}/feeds/openai-products.jsonl.gz`,
+          feeds: getFeedDirectoryEntries(origin),
+        });
+      }
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+      return res.status(200).send(buildFeedsIndexHtml(origin, products.length));
+    } catch (err: any) {
+      console.error('[Feeds Directory Error]:', err?.message || err);
+      return res.status(500).send('Failed to load feed directory');
+    }
+  });
+
+  const serveChatGptFeed =
+    (format: 'jsonl.gz' | 'csv.gz' | 'tsv.gz' | 'csv' | 'tsv' | 'txt' | 'jsonl') =>
+    async (req: Request, res: Response) => {
+      try {
+        const origin = getPublicOrigin(req);
+        const products = await getActiveLiveProducts();
+        const rows = buildChatGptFeedRows({
+          products,
+          origin,
+          resolveProductImageUrl,
+          getProductCategory: getGoogleProductCategory,
+        });
+
+        res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+        res.setHeader('X-Product-Count', String(rows.length));
+
+        if (format === 'jsonl.gz') {
+          const payload = gzipUtf8(serializeChatGptJsonl(rows));
+          res.setHeader('Content-Type', 'application/gzip');
+          res.setHeader('Content-Disposition', 'inline; filename="openai-products.jsonl.gz"');
+          res.setHeader('Content-Length', String(payload.length));
+          return res.status(200).send(payload);
+        }
+        if (format === 'csv.gz') {
+          const payload = gzipUtf8(serializeChatGptCsv(rows));
+          res.setHeader('Content-Type', 'application/gzip');
+          res.setHeader('Content-Disposition', 'inline; filename="openai-products.csv.gz"');
+          res.setHeader('Content-Length', String(payload.length));
+          return res.status(200).send(payload);
+        }
+        if (format === 'tsv.gz') {
+          const payload = gzipUtf8(serializeChatGptTsv(rows));
+          res.setHeader('Content-Type', 'application/gzip');
+          res.setHeader('Content-Disposition', 'inline; filename="openai-products.tsv.gz"');
+          res.setHeader('Content-Length', String(payload.length));
+          return res.status(200).send(payload);
+        }
+        if (format === 'csv') {
+          res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+          res.setHeader('Content-Disposition', 'inline; filename="openai-products.csv"');
+          return res.status(200).send(serializeChatGptCsv(rows));
+        }
+        if (format === 'tsv') {
+          res.setHeader('Content-Type', 'text/tab-separated-values; charset=utf-8');
+          res.setHeader('Content-Disposition', 'inline; filename="openai-products.tsv"');
+          return res.status(200).send(serializeChatGptTsv(rows));
+        }
+        if (format === 'txt') {
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+          res.setHeader('Content-Disposition', 'inline; filename="openai-products.txt"');
+          return res.status(200).send(serializeChatGptTsv(rows));
+        }
+        res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+        res.setHeader('Content-Disposition', 'inline; filename="openai-products.jsonl"');
+        return res.status(200).send(serializeChatGptJsonl(rows));
+      } catch (err: any) {
+        console.error(`[ChatGPT Feed ${format} Error]:`, err?.message || err);
+        return res.status(500).send('Failed to generate ChatGPT product feed');
+      }
+    };
+
+  app.get(
+    ['/feeds/openai-products.jsonl.gz', '/feeds/chatgpt.jsonl.gz', '/api/feeds/openai-products.jsonl.gz'],
+    serveChatGptFeed('jsonl.gz')
+  );
+  app.get(
+    ['/feeds/openai-products.csv.gz', '/feeds/chatgpt.csv.gz', '/api/feeds/openai-products.csv.gz'],
+    serveChatGptFeed('csv.gz')
+  );
+  app.get(
+    ['/feeds/openai-products.tsv.gz', '/feeds/chatgpt.tsv.gz', '/api/feeds/openai-products.tsv.gz'],
+    serveChatGptFeed('tsv.gz')
+  );
+  app.get(
+    ['/feeds/openai-products.csv', '/feeds/chatgpt.csv', '/api/feeds/openai-products.csv'],
+    serveChatGptFeed('csv')
+  );
+  app.get(
+    ['/feeds/openai-products.tsv', '/feeds/chatgpt.tsv', '/api/feeds/openai-products.tsv'],
+    serveChatGptFeed('tsv')
+  );
+  app.get(
+    ['/feeds/openai-products.txt', '/feeds/chatgpt.txt', '/api/feeds/openai-products.txt'],
+    serveChatGptFeed('txt')
+  );
+  app.get(
+    ['/feeds/openai-products.jsonl', '/feeds/chatgpt.jsonl', '/api/feeds/openai-products.jsonl'],
+    serveChatGptFeed('jsonl')
+  );
+
   // 0c. Dynamic XML Sitemap for Google Search Console (indexes active product categories & individual products)
   app.get(['/sitemap.xml', '/api/sitemap.xml'], async (req: Request, res: Response) => {
     try {
@@ -546,7 +670,7 @@ ${itemsXml}
     }
   });
 
-  // 0d. Robots.txt for Google Search Console & Googlebot-Image
+  // 0d. Robots.txt for Google Search Console, Googlebot-Image & OpenAI ChatGPT Shopping Crawlers
   app.get(['/robots.txt', '/api/robots.txt'], (req: Request, res: Response) => {
     const origin = getPublicOrigin(req);
     const txt = `User-agent: *
@@ -560,6 +684,12 @@ User-agent: Googlebot
 Allow: /
 
 User-agent: Googlebot-Image
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
 Allow: /
 
 Sitemap: ${origin}/sitemap.xml

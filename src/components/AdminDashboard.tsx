@@ -2989,14 +2989,30 @@ export const AdminDashboard: React.FC = () => {
             <div className="pt-4 border-t border-[#141413]/10 space-y-3">
               <div>
                 <h3 className="text-sm font-semibold text-[#141413]">
-                  Google Merchant Center &amp; Search Console Indexing URLs
+                  ChatGPT Shopping, Google Merchant Center &amp; Search Console Feed URLs
                 </h3>
                 <p className="text-xs text-[#6E6D68] mt-1">
-                  Paste these live endpoints directly into Google Merchant Center (Scheduled Fetch) and Google Search Console (Sitemaps). Every product added in Admin updates these feeds automatically with real HTTPS product images.
+                  Paste the exact file link into ChatGPT / OpenAI (use the <strong>.jsonl.gz</strong> or <strong>.csv</strong> link, not <code>/feeds</code>), Google Merchant Center (Scheduled Fetch), and Google Search Console (Sitemaps). Every product added in Admin updates these feeds automatically with real HTTPS product images.
                 </p>
               </div>
               <div className="space-y-2.5 bg-[#EAE9E4]/60 border border-[#141413]/15 p-4">
                 {[
+                  {
+                    label: 'ChatGPT / OpenAI Product Feed (Recommended .jsonl.gz)',
+                    url: `${window.location.origin}/feeds/openai-products.jsonl.gz`,
+                  },
+                  {
+                    label: 'ChatGPT / OpenAI Product Feed (Compressed .csv.gz)',
+                    url: `${window.location.origin}/feeds/openai-products.csv.gz`,
+                  },
+                  {
+                    label: 'ChatGPT / OpenAI Product Feed (Plain .csv)',
+                    url: `${window.location.origin}/feeds/openai-products.csv`,
+                  },
+                  {
+                    label: 'ChatGPT / OpenAI Product Feed (Plain .tsv)',
+                    url: `${window.location.origin}/feeds/openai-products.tsv`,
+                  },
                   {
                     label: 'Google Merchant Center XML Product Feed',
                     url: `${window.location.origin}/feeds/google-merchant.xml`,
